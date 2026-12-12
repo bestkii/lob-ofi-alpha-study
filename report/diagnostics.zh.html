@@ -71,6 +71,13 @@ footer{padding-top:15px;display:flex;justify-content:space-between;gap:12px;flex
 @media(max-width:860px){.grid{grid-template-columns:1fr}.cards{gap:8px}.card{padding:12px}.modes button{padding:6px 8px}.panel{padding:15px}}
 @media(max-width:680px){body{font-size:14px}header{padding:17px 0}.navwrap{padding:7px 0;gap:6px}.modes{width:100%;flex-wrap:nowrap;overflow-x:auto}.modes button{white-space:nowrap;flex:1;font-size:13px}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center}.card small{grid-column:1/-1}.card strong{font-size:21px}.panel{padding:13px}h2{font-size:19px}h3{font-size:16px}.controls{gap:7px}button,select{padding:5px 9px;min-height:36px}.navwrap{justify-content:flex-start}.twrap:after{content:"如有隐藏列，可左右滑动表格";display:block;color:var(--muted);font-size:12px;margin-top:5px}.chart svg{min-width:425px}.chart{overflow-x:auto}.sharebar span{font-size:11px}th,td{padding:8px 6px;font-size:13px}}
 @media print{nav,.controls,.ranger{display:none}body{background:white}header{color:var(--ink);background:white;padding:6px 0}header p,.tag{color:var(--ink)}.panel,.card{break-inside:avoid}main{padding-top:0}}
+@media(max-width:680px){
+ #tabs{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px;overflow:visible}
+ #tabs button{padding:5px 0;min-height:38px}
+ .chart.size svg{min-width:0}
+ .chart.size text{font-size:17px}
+}
+@media(max-width:359px){#tabs{grid-template-columns:repeat(5,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -88,8 +95,8 @@ footer{padding-top:15px;display:flex;justify-content:space-between;gap:12px;flex
 "use strict";
 const data=/*DATASET*/;
 const el=id=>document.getElementById(id);
-const headings=["延迟","挂单","风险","校准","采样","成交","特征"];
-const S={asset:"BTC",tab:0,phase:"all",clock:"asof",delay:0,h:1,block:3,trim:"non_rpi",offset:0,feed:"all",arrival:200};
+const headings=["延迟","挂单","风险","校准","采样","成交","特征","规模","费率"];
+const S={asset:"BTC",tab:0,phase:"all",clock:"asof",delay:0,h:1,block:3,trim:"non_rpi",offset:0,feed:"all",arrival:200,amount:10000,feeMode:"taker",passivePair:"0/2",activePair:"2/2"};
 const n=(v,d=3)=>v==null?"—":(Math.abs(v)<.5*10**(-d)?0:v).toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−");
 const num=v=>n(v,0),pct=(v,d=2)=>n(v*100,d)+"%",sign=(v,d=3)=>(v>=.5*10**(-d)?"+":"")+n(v,d);
 const interval=(a,b,f=n)=>f(a)+" 至 "+f(b);
@@ -227,6 +234,66 @@ function features(){
  +grid(panel("按实际变动方向拆分 R²",table(["实际中间价","贡献 / 百分点"],[["上涨",sign(r.up*100)],["下跌",sign(r.down*100)],["不变",sign(r.flat*100)],["合计",sign(r.r2*100)]],3)),
  panel("如何理解这三个分组",caption("价格没动时，任何非零预测都会增加平方误差。三组都用全样本实际收益的平方和作分母，因此可以相加。")+tip("移动识别 AUC 是每一天随机抽取一个移动时点和一个未移动时点时，前者预测绝对值更大的概率，并列计一半。最后对各日等权平均。")));
 }
+function sizeChart(rows,selected){
+ const X=v=>48+531*Math.log(v/100)/Math.log(2000),Y=v=>201-175*v;
+ const pctFill=r=>r.fill_per_trigger,pctWait=r=>r.exit_deferred/r.fills;
+ let svg='<svg viewBox="-9 -4 640 262" role="img" aria-label="横轴为订单金额的对数刻度，实线为完成交易占信号的比例，虚线为延迟平仓占完成交易的比例">';
+ for(let i=0;i<=4;i++){
+   const y=Y(i/4);
+   svg+='<path d="M48 '+y+'h531" stroke="#d2dcdf"/><text x="43" y="'+(y+4)+'" text-anchor="end">'+i*25+'%</text>';
+ }
+ const tick=X(selected);
+ svg+='<path d="M'+tick+' 23V202" stroke="#8f361f" stroke-dasharray="3 3"/><text class="focus" text-anchor="middle" x="'+Math.min(550,Math.max(82,tick))+'" y="14">'+num(selected)+' USDT</text>';
+ for(const v of [100,500,2000,10000,50000,200000])svg+='<text x="'+X(v)+'" y="222" text-anchor="middle">'+num(v)+'</text>';
+ svg+='<text x="312" y="247" text-anchor="middle">订单金额（USDT，对数刻度）</text>';
+ for(const [value,color,dash] of [[pctFill,"#006658",""],[pctWait,"#235f9b","6 4"]]){
+   const points=rows.map(r=>[X(r.amount),Y(value(r))]);
+   svg+='<polyline fill="none" stroke-width="2.8" stroke="'+color+'" stroke-dasharray="'+dash+'" points="'+points.map(a=>a.join(",")).join(" ")+'"/>';
+   points.forEach(([x,y],i)=>{
+     const s=rows[i].amount===selected?5:2.9;
+     svg+=dash?'<rect x="'+(x-s)+'" y="'+(y-s)+'" width="'+(s*2)+'" height="'+(s*2)+'" fill="'+color+'"/>':'<circle cx="'+x+'" cy="'+y+'" r="'+s+'" fill="'+color+'"/>';
+   });
+ }
+ return '<div class="legend"><b>● 实线　完成 / 触发</b><em>■ 虚线　延迟退出 / 完成</em></div><div class="chart size">'+svg+'</svg></div>';
+}
+function capacity(){
+ const rows=group("size-effects"),r=find("size-effects",{amount:S.amount});
+ const depth=v=>num(find("size-depth",{percentile:v}).available_usdt)+" USDT";
+ const parts=[["入场深度筛选","selection_bps"],["持仓占用","reservation_bps"],["退出时间","timing_bps"],["多档成交","sweep_bps"],["合计变化","change_bps"]];
+ const delay=v=>v==null?"无延迟":(v<1000?n(v,1)+" ms":v<60000?n(v/1000,2)+" 秒":n(v/60000,2)+" 分钟");
+ const breakdown=parts.map(([name,k])=>[name,sign(r[k],4),interval(r[k+"_lo"],r[k+"_hi"],v=>n(v,4))]);
+ intro("08　订单规模 · 1 秒","放大订单后，损失来自哪里？","固定 200 ms 延迟、双向信号和每边 2 bp 手续费。每档金额单独回放。以 100 USDT 的小单为参照，比较哪些信号能成交，以及同一笔交易在不同深度的价格。",select("amount","每笔金额",rows.map(x=>[x.amount,num(x.amount)+" USDT"])));
+ el("content").innerHTML=cards(card("完成交易 / 触发信号",pct(r.fill_per_trigger),num(r.fills)+" 笔完成，共 "+num(r.triggers)+" 次触发"),
+ card("延迟退出 / 完成交易",pct(r.exit_deferred/r.fills),num(r.exit_deferred)+" 次延迟，"+num(r.overnight)+" 次跨日"),
+ card("每笔扣费后",sign(r.net_bps)+" bp","相对 100 USDT 变化 "+sign(r.change_bps)+" bp",r.net_bps<0))
+ +grid(panel("订单放大时的两种比例",sizeChart(rows,r.amount)+caption("图中两条线使用不同分母。交易完成率包含因入场深度不足、上一笔尚未平仓等原因错过的信号。")),
+ panel("前十档能容纳多少金额？",item("中位数",depth(50))+item("第 5 百分位",depth(5))+item("深度足够但仍持仓",num(r.missed_while_held)+" 次")+item("延迟时平均多等",delay(r.mean_late_ms))+item("最长额外等待",delay(r.max_wait_ms||null))+caption("统计所有触发信号在预定入场时对应的对手方报价，未计第十一档及以后的深度。")))
+ +grid(panel("每笔净结果的变化",table(["来源","变化 / bp","95% 区间 / bp"],breakdown,4)+caption("在每轮抽样中重新计算分母。区间端点不可直接相加。")),
+ panel("怎样比较同一批信号？",item("小单基准",sign(r.probe_bps)+" bp")+item("当前订单扣费前",sign(r.gross_bps)+" bp")+item("当前订单扣费后",sign(r.net_bps)+" bp")+tip("依次筛除入场深度不足和仍在持仓的信号，再把小单退出时点改到大单能平仓的时间，最后换成大单的实际模拟成交均价。结果取决于拆分顺序。")))
+ +panel("全部金额 · 逐档比较",table(["金额 / USDT","完成笔数","完成率","延迟退出","扣费前 / bp","扣费后 / bp","95% 区间 / bp"],rows.map(x=>[num(x.amount),num(x.fills),pct(x.fill_per_trigger),num(x.exit_deferred),sign(x.gross_bps),sign(x.net_bps),interval(x.net_bps_lo,x.net_bps_hi)]),rows.indexOf(r)));
+}
+function feeStress(){
+ const rows=group("fee-panels",{h:S.h,style:S.feeMode});
+ const isMaker=S.feeMode==="maker",pair=x=>x.entry_fee_bps+"/"+x.exit_fee_bps;
+ const label=x=>n(x.entry_fee_bps,0)+" / "+n(x.exit_fee_bps,0);
+ const key=isMaker?"passivePair":"activePair";
+ const r=rows.find(x=>pair(x)===S[key]);
+ const blocks=data["fee-blocks"],a=blocks.find(x=>x.block_days===3);
+ const controls=horizon()+select("feeMode","进场",[["taker","主动"],["maker","被动"]])+select(key,"入场 / 出场（bp）",rows.map(x=>[pair(x),label(x)]));
+ intro("09　费率与不确定性","不同费率下，有多少结果经得起复查？","每个情景是一组交易规则、延迟、金额和费率。按完成笔数加权算月均值。负费率表示返佣，出场都按主动成交计费。",controls);
+ const total=(field)=>rows.reduce((z,v)=>z+v[field],0);
+ const feeRows=rows.map(x=>[label(x),num(x.priced),num(x.positive),num(x.positive_profiles),num(x.both_halves),num(x.all_drop_week),num(x.point_positive),num(x.joint_positive)]);
+ const explanation=r.positive===0?"这组费率下没有月均净结果为正的情景。":r.joint_positive===0?"月均值有正数，但没有一项的同时区间下限高于零。":"这组费率假设下，有 "+num(r.joint_positive)+" 个情景的同时区间下限高于零。所有这些情景都依赖进出场免费。";
+ const filterRows=[["月均值为正",r.positive],["上、下半月均为正",r.both_halves],["删去任一天后仍为正",r.all_drop_day],["删去任意连续七天后仍为正",r.all_drop_week],["单独区间下限为正",r.point_positive],["同时区间下限为正",r.joint_positive],["以上条件全部满足",r.all_checks]];
+ el("content").innerHTML=cards(card("月均值为正",num(r.positive)+" / "+num(r.priced),"按逐日成交笔数和净结果去重后有 "+num(r.positive_profiles)+" 种为正"),
+ card("同时区间下限为正",num(r.joint_positive),"其中 "+num(r.joint_profiles)+" 种逐日记录不同"),
+ card("全部条件下仍为正",num(r.all_checks),"去重后有 "+num(r.all_profiles)+" 种不同记录"))
+ +grid(panel("同一组费率，分别检查",table(["复查条件","满足的情景数"],filterRows,6)+caption("各行分别在原始月均值为正的情景中计数，最后一行取交集。")),
+ panel("怎样解读结果？",item("入场 / 出场费率",label(r)+" bp")+tip(explanation)+caption("同时区间把 BTC 和 ETH 的全部 4,640 个可定价费率情景放在一起评估。三天为一组重抽样一万次，取每次最大标准化偏差的第 95 百分位来确定区间宽度。")))
+ +panel(S.asset+" · "+S.h+" 秒 · "+(isMaker?"被动":"主动")+"入场的全部费率",table(["费率 / bp","可定价","月均为正","去重后为正","两段均正","删七天","单独下限为正","同时下限为正"],feeRows,rows.indexOf(r))+caption("共有 "+num(total("priced"))+" 个可定价情景。"+(isMaker&&S.asset==="ETH"?"200,000 USDT 的被动路径在月末仍有敞口，已排除。":"")+"表中费率顺序为入场、出场。"))
+ +tip("合并两种资产与全部费率，"+num(a.priced)+" 个情景中有 "+num(a.positive)+" 个为正，其中 136 个双边免费，3 个有入场返佣且出场免费。后者在下半月均转负。原有基准费率下，530 条可定价路径的月均值都为负。")
+ +panel("两种资产合计 · 改变重抽样的连续天数",table(["每组天数","临界倍数","单独下限为正","同时下限为正","同时下限为正且去重"],blocks.map(x=>[num(x.block_days),n(x.critical),num(x.point_positive),num(x.joint_positive),num(x.joint_profiles)]),blocks.indexOf(a))+caption("同一行内的结果共享市场日期，不同情景可能包含相同交易。即使去重后，也不能把它们当作独立样本。这是同一个月的事后检查。"));
+}
 function buttons(id,options,key){
  const parent=el(id);
  parent.innerHTML=options.map(([v,title])=>'<button type="button" aria-pressed="'+(S[key]===v)+'">'+title+'</button>').join("");
@@ -235,7 +302,7 @@ function buttons(id,options,key){
 function render(){
  buttons("tabs",headings.map((v,i)=>[i,v]),"tab");
  buttons("coins",["BTC","ETH"].map(v=>[v,v]),"asset");
- [latency,passive,risk,calibration,phase,trades,features][S.tab]();
+ [latency,passive,risk,calibration,phase,trades,features,capacity,feeStress][S.tab]();
 }
 render();
 </script>

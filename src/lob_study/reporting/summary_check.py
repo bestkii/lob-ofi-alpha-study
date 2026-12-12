@@ -40,6 +40,9 @@ COUNTS = {
     "training-arithmetic": 9,
     "size-effects": 36,
     "size-depth": 18,
+    "fee-bands": 4640,
+    "fee-panels": 80,
+    "fee-blocks": 4,
 }
 
 
@@ -511,6 +514,110 @@ def size_checks(t, paths):
                 equal(r["exit_deferred"], control["depth_exit"], "original delays")
 
 
+def reconcile_groups(rows, ref, bands=True):
+    positive = [r for r in rows if r["net_bps"] > 0]
+
+    def check_counts(name, group):
+        equal(ref[name], len(group), name)
+
+    def profiles(name, group):
+        equal(ref[name], len({r["profile"] for r in group}), name)
+
+    check_counts("priced", rows)
+    profiles("profiles", rows)
+    check_counts("positive", positive)
+    profiles("positive_profiles", positive)
+    halves = [r for r in positive if min(r["first_bps"], r["second_bps"]) > 0]
+    check_counts("both_halves", halves)
+    check_counts("all_drop_day", [r for r in positive if r["min_drop_day_bps"] > 0])
+    check_counts("all_drop_week", [r for r in positive if r["min_drop_week_bps"] > 0])
+    if bands:
+        check_counts("point_positive", [r for r in positive if r["point_lo"] > 0])
+        family = [r for r in positive if r["joint_lo"] > 0]
+        check_counts("joint_positive", family)
+        profiles("joint_profiles", family)
+        all_checks = [
+            r
+            for r in halves
+            if min(
+                r["point_lo"],
+                r["joint_lo"],
+                r["min_drop_day_bps"],
+                r["min_drop_week_bps"],
+            )
+            > 0
+        ]
+        check_counts("all_checks", all_checks)
+        profiles("all_profiles", all_checks)
+    for k in (
+        "joint_positive",
+        "point_positive",
+        "joint_profiles",
+        "all_checks",
+        "all_profiles",
+    ):
+        require(0 <= ref[k] <= ref["positive"], k)
+    require(
+        ref["all_profiles"]
+        <= ref["all_checks"]
+        <= min(ref["joint_positive"], ref["point_positive"]),
+        "screen",
+    )
+
+
+def fee_checks(t, paths):
+    dims = (*DIMS, "entry_fee_bps", "exit_fee_bps")
+    fees = index(t["fees"], *dims)
+    results = index(t["fee-bands"], *dims)
+    blocks = index(t["fee-blocks"], "block_days")
+    require(
+        results.keys() == {k for k, r in fees.items() if r["status"] == "ok"},
+        "fee support",
+    )
+    require(set(blocks) == {(k,) for k in (1, 3, 5, 7)}, "block length")
+    rows = t["fee-bands"]
+    for (length,), r in blocks.items():
+        require(r["draws"] == 10000 and r["critical"] > 0, "block counts")
+        reconcile_groups(rows, r, length == 3)
+    cols = ("symbol", "h", "style", "entry_fee_bps", "exit_fee_bps")
+    panels = index(t["fee-panels"], *cols)
+    grouped = {}
+    profiles = {}
+    for key, r in results.items():
+        original = paths[key[:-2]]
+        equal(r["net_bps"], fees[key]["net_bps"], "ledger net")
+        equal(r["days_with_fills"], original["days_with_fills"], "calendar")
+        require(
+            0 <= r["positive_days"] <= r["days_with_fills"] <= 31
+            and r["dispersion"] > 0
+            and r["point_lo"] <= r["point_hi"],
+            "uncertainty",
+        )
+        require(
+            min(r["first_bps"], r["second_bps"]) - 1e-10
+            <= r["net_bps"]
+            <= max(r["first_bps"], r["second_bps"]) + 1e-10,
+            "two periods",
+        )
+        require(r["min_drop_day_bps"] <= r["net_bps"] + 1e-10, "day omission")
+        width = r["dispersion"] * blocks[3,]["critical"]
+        equal(r["joint_lo"], r["net_bps"] - width, "simultaneous lower")
+        equal(r["joint_hi"], r["net_bps"] + width, "simultaneous upper")
+        if key[-2:] == (original["entry_fee_bps"], original["exit_fee_bps"]):
+            equal(r["point_lo"], original["net_bps_lo"], "original lower")
+            equal(r["point_hi"], original["net_bps_hi"], "original upper")
+            equal(r["positive_days"], original["net_positive_days"], "original days")
+        grouped.setdefault(tuple(r[k] for k in cols), []).append(r)
+        require(r["profile"] >= 1 and r["profile"] % 1 == 0, "profile id")
+        other = profiles.setdefault(r["profile"], r)
+        for k, v in r.items():
+            if k not in dims:
+                equal(other[k], v, "profile " + k)
+    require(panels.keys() == grouped.keys(), "fee panels")
+    for k, group in grouped.items():
+        reconcile_groups(group, panels[k])
+
+
 def check(root):
     t = {name: read(root, name) for name in COUNTS}
     paths = primary(t)
@@ -520,6 +627,7 @@ def check(root):
     phases(t, paths, stats)
     trade_controls(t, stats)
     size_checks(t, paths)
+    fee_checks(t, paths)
     return sum(len(rows) for rows in t.values())
 
 

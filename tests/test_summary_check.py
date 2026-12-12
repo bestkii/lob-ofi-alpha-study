@@ -6,6 +6,7 @@ import pytest
 from lob_study.reporting.summary_check import (
     COUNTS,
     check,
+    fee_checks,
     forecast_tables,
     index,
     inference,
@@ -59,6 +60,10 @@ def tables():
         ("size-effects", "timing_bps", 0.01),
         ("size-effects", "fills", 5),
         ("size-depth", "available_usdt", -1),
+        ("fee-bands", "joint_hi", 5),
+        ("fee-bands", "days_with_fills", 99),
+        ("fee-panels", "positive_profiles", 88),
+        ("fee-blocks", "profiles", 4001),
     ],
 )
 def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
@@ -77,6 +82,7 @@ def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
         phases(changed, paths, stats)
         trade_controls(changed, stats)
         size_checks(changed, paths)
+        fee_checks(changed, paths)
 
 
 def test_unresolved_is_never_a_zero(tables):

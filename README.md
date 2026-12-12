@@ -18,6 +18,8 @@ The [trade information analysis](report/trade-information.md) separates top-queu
 
 The [order size analysis](report/capacity.md) compares 18 sizes per asset against a 100 USDT order. It separates changes in the selected signals from the cost of waiting for sufficient exit depth and consuming multiple price levels.
 
+The [fee sensitivity analysis](report/fee-stability.md) identifies duplicate daily outcomes and evaluates uncertainty across all 4,640 priced fee cases. None of the 139 positive cases paid an exit fee.
+
 To check the distributed tables using the Python standard library, run the command below from the repository root. It recomputes identities and reconciles values across reports without reading any original quotes, trades or fitted estimators. Replaying the market requires the separate local artifacts described in the reproduction guides.
 
 ```powershell

@@ -12,6 +12,9 @@ def test_offline_view_built_only_from_checked_release():
     assert "/*DATASET*/" not in html and "default-src 'none'" in html
     assert "https://" not in html and "http://" not in html
     assert '"phase-scores":' in html
+    assert '"size-effects":' in html and '"size-depth":' in html
+    assert '"fee-panels":' in html and '"fee-blocks":' in html
+    assert '"fee-bands":' not in html
     assert "<script src=" not in html
 
 

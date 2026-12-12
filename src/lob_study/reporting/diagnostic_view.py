@@ -25,6 +25,10 @@ TABLES = (
     "nested",
     "trade-clock",
     "refit",
+    "size-effects",
+    "size-depth",
+    "fee-panels",
+    "fee-blocks",
 )
 TEXT = (
     "symbol",
@@ -41,6 +45,8 @@ TEXT = (
     "sample",
     "kind",
     "period",
+    "status",
+    "style",
 )
 OMIT = (
     "none_gross",
