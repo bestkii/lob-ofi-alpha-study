@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Raw & derived market data (keep archives local and out of git)
+data/
+*.zip
+*.gz
+*.parquet
+*.duckdb
+*.duckdb.wal
+
+# Local scratch, drafts & environment
+.env
+.env.*
+.brain-drafts/
+.DS_Store
+Thumbs.db
+
+# Private planning and interview drafts
+/docs/IMPLEMENTATION_PLAN_V2.md
+/report/interview_notes.md
+/report/.gitkeep
+/tests/.gitkeep
