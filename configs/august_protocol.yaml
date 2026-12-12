@@ -1,0 +1,29 @@
+# Confirmatory forecast evaluation. Frozen 2026-12-12 before OOS scoring.
+run_id: b97745654dd79de7
+freeze_sha256: 0d0ae42fcaca8bbade627f941058b40547a6dcf6527e7436e0cd9fd4c174edb8
+symbols: [BTCUSDT, ETHUSDT]
+dates_utc: ["2025-08-01", "2025-08-31"]
+horizons_seconds: [1, 60]
+roles: [primary, reference]
+anchor:
+  latency_ms: 200
+  notional_usdt: 10000
+  taker_fee_bps: 2
+  maker_fee_bps: 0
+  exit: fixed
+taker:
+  exits: [fixed, reversal]
+  directions: [symmetric, long_only]
+  insufficient_entry: skip
+  insufficient_exit: next_complete_valid_book
+maker:
+  expiry_fraction: 0.5
+  through: [quote, quote_or_non_rpi, quote_or_all]
+  exit: aggressive_at_post_plus_horizon
+  markouts_seconds: [1, 5, 10, 60]
+  exit_fee_bps: [0, 2, 5, 10]
+resampling:
+  unit: utc_day
+  repetitions: 10000
+  seed: 20261212
+  block_days: 3

@@ -1,0 +1,72 @@
+# Frozen Study Specification (v2 — Draft Under Review)
+study_name: lob-ofi-alpha-study
+plan_version: "2.0"
+
+data:
+  primary_symbol: BTCUSDT
+  cross_asset_symbol: ETHUSDT
+  timestamp_alignment: ts  # Strictly observable publish timestamp (ms), never cts
+  top_k_levels: 10
+  stale_quote_threshold_ms: 2000
+  # Fixed before retrieval. August is reserved for source integrity checks.
+  audit_sample:
+    BTCUSDT: ["2025-06-01", "2025-07-15", "2025-08-31"]
+    ETHUSDT: ["2025-08-01", "2025-08-15"]
+  endpoints:
+    spot_ob200: "https://quote-saver.bycsi.com/orderbook/spot/{symbol}/{date}_{symbol}_ob200.data.zip"
+    spot_trades: "https://public.bybit.com/spot/{symbol}/{symbol}_{date}.csv.gz"
+    linear_trades_optional: "https://public.bybit.com/trading/{symbol}/{symbol}{date}.csv.gz"
+
+splits:
+  btc_train: ["2025-06-01", "2025-06-30"]
+  btc_val: ["2025-07-01", "2025-07-31"]
+  btc_test: ["2025-08-01", "2025-08-31"]
+  eth_oos_test: ["2025-08-01", "2025-08-31"]
+  purge_gap_seconds: 300
+  walk_forward:
+    train_window_days: 14
+    refit_frequency_days: 7
+
+targets:
+  base_grid_seconds: 5
+  price_definition: mid_price  # Robustness check: micro_price
+  horizons_seconds: [1, 5, 10, 30, 60, 300]
+  vol_scaling_window_seconds: 1800
+
+features:
+  ofi_windows_seconds: [1, 5, 20, 60]
+  tfi_windows_seconds: [1, 5, 20, 60]
+  return_windows_seconds: [5, 20, 60, 300]
+  vol_windows_seconds: [60, 300, 1800]
+  depth_decay_alpha: 0.5
+  normalization_window_seconds: 3600
+  clip_zscore: 5.0
+
+execution:
+  latency_ms_grid: [0, 200, 500, 1000, 5000]
+  taker_fee_bps_per_side: [0, 2, 5, 10]
+  maker_fee_bps_per_side: [-1, 0, 1, 2]
+  notional_usd_grid: [100, 10000, 50000, 200000]
+  maker_fill_rule: strict_price_through
+  audit_rpi_exclusion: true
+
+# Week 2 development protocol, fixed before reading July scores.
+development:
+  version: 1
+  volatility_floor_bps: 1.0
+  ridge_penalties: [0.0001, 0.001, 0.01, 0.1]
+  tune_tail_days: 4
+  gbdt:
+    learning_rate: 0.05
+    num_leaves: 12
+    max_depth: 4
+    min_data_in_leaf: 1500
+    lambda_l2: 15.0
+    max_bin: 63
+    seed: 20261212
+    max_rounds: 200
+    patience: 20
+  daily_hac_lag: 3
+  signal_abs_quantile: 0.90
+  selection: highest_static_book_r2_positive_on_both_grids_and_positive_daily_ic
+  reference_seconds: 60
