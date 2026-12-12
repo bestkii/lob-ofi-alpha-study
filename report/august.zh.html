@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>订单簿预测力与交易成本 · 2025 年 8 月盲测</title>
+<style>
+:root{--paper:#f2f5f5;--ink:#122e40;--muted:#506873;--line:#d4e0e1;--teal:#006757;--blue:#225f95;--rust:#994012;--heat:#fcefe1;--light:#e1f3ef;--navy:#102e40;--white:#fff}
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;margin:0}
+main{max-width:1240px;margin:auto;padding:25px 30px 45px}
+header{display:flex;align-items:center;justify-content:space-between;margin:0 3px 18px;font-size:13px;font-weight:600;color:var(--muted)}
+.brand{display:flex;align-items:center;gap:11px;letter-spacing:.08em;color:var(--ink)}
+.brand svg{width:30px;height:30px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(27px,3.1vw,42px);line-height:1.28;font-weight:650;letter-spacing:-.035em}
+h2{font-size:21px;line-height:1.38;font-weight:650}
+h3{font-size:16px;font-weight:650}
+p{color:var(--muted)}.small,small{font-size:13px;color:var(--muted)}
+.hero{position:relative;overflow:hidden;background:var(--navy);padding:32px 34px 27px;color:white;border-radius:18px}
+.hero p{margin:12px 0 21px;max-width:790px;color:#dbebf1}
+.tag{display:block;color:var(--teal);font-size:12px;letter-spacing:.13em;font-weight:700;margin-bottom:8px}
+.hero .tag{color:#91d9cc;margin-bottom:14px}
+.hero .row,.row{display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.hero small{color:#c0d6df}
+.kpi{display:grid;gap:22px;grid-template-columns:repeat(4,1fr);border-top:1px solid #3b586a;margin:20px 0 0;padding:20px 0 0}
+.kpi b{display:block;font-size:clamp(24px,2.5vw,34px);line-height:1.27;font-weight:620;color:white;letter-spacing:-.025em}
+.kpi b.good{color:#9de2d6}.kpi b.bad{color:#ffcd9e}
+button,select{font:inherit;color:inherit;font-size:14px;background:white;border:1px solid #b6cbcf;border-radius:7px;padding:6px 12px;cursor:pointer}
+button:hover,select:hover{border-color:var(--teal)}
+:focus-visible{outline:3px solid #d9832f;outline-offset:3px}
+.chips{display:inline-flex;padding:3px;gap:2px;border:1px solid var(--line);background:#eaf0f0;border-radius:10px}
+.chips button{padding:5px 14px;border:0;border-radius:7px;color:var(--muted);background:transparent;font-weight:600}
+.chips button[aria-pressed=true]{background:var(--ink);color:white}
+.chips button[aria-pressed=false]:hover{background:white;color:var(--ink)}
+nav{display:flex;align-items:center;gap:13px 22px;flex-wrap:wrap;margin:18px 0}
+nav a{color:var(--muted);text-decoration:none;border-bottom:1px solid #9fb3bb;font-size:14px}
+nav a:hover{color:var(--teal)}
+nav span{flex:1}
+.card{min-width:0;background:var(--white);border:1px solid var(--line);border-radius:15px;padding:23px 25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+section,.grid{margin-top:16px}
+.deck{margin:6px 0 0;font-size:14px}
+.textbox{padding:13px 15px;margin-top:16px;background:#edf5f4;border-radius:9px;font-size:14px;color:#2f5358}
+.legend{display:flex;gap:17px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin:14px 0 5px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:14px;height:10px;background:var(--teal)}
+.legend i.pred{background:none;border-bottom:2px solid var(--blue);position:relative;height:3px}
+.legend i.pred:after{position:absolute;top:-2px;left:4px;content:"";width:6px;height:6px;border-radius:50%;background:var(--blue)}
+.legend i.half{height:0;background:none;border-bottom:2px dashed var(--rust)}
+.legend i.ref{height:0;background:none;border-bottom:2px dashed var(--blue)}
+svg{display:block}
+.plot{margin-top:8px;min-height:200px}
+.plot svg{width:100%;overflow:visible}
+.plot text{fill:var(--muted);font:12px "Segoe UI","Microsoft YaHei",sans-serif}
+.plot .value{font-weight:600;fill:var(--ink);paint-order:stroke;stroke:white;stroke-width:4;stroke-linejoin:round}
+h1,.hero .tag{text-wrap:balance}
+.controls{display:flex;flex-wrap:wrap;gap:12px;margin:16px 0 18px}
+.controls label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.controls select{padding:6px 10px;background:white;color:var(--ink);font-weight:500;max-width:100%}
+.controls select:disabled{background:#eef1f2;color:#6e818a;cursor:default}
+[hidden]{display:none!important}
+.reset{font-size:13px;color:var(--teal)}
+.sim{display:grid;grid-template-columns:1.02fr 1.1fr;gap:25px;align-items:start}
+.sim>div{min-width:0}
+.result{background:#eef4f5;padding:16px 18px;border-radius:11px}
+.result strong{font-size:29px;font-weight:650;line-height:1.25;display:inline-block;margin:5px 0}
+.positive{color:var(--teal)}.negative{color:var(--rust)}
+.money{font-size:13px;font-weight:500;color:var(--muted)}
+.explain{font-size:13px;color:var(--muted);margin-top:7px}
+.bridge{padding:11px 0 0}
+.bridge>div{display:grid;grid-template-columns:115px 1fr 78px;align-items:center;gap:10px;padding:4px 0;font-size:13px}
+.bridge b{text-align:right;font-weight:600}
+.rail{height:10px;background:#f0f3f4;border-radius:2px;position:relative}
+.rail:before{position:absolute;content:"";top:-3px;bottom:-3px;left:50%;width:1px;background:#8fa3ac}
+.rail i{display:block;position:absolute;height:10px;border-radius:2px}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:7px 14px;margin-top:14px}
+.metrics div{padding:8px 0 6px;border-top:1px solid var(--line)}
+.metrics b{display:block;font-weight:640;font-size:17px;line-height:1.5}
+.metrics small{font-size:12px}
+.table-scroll{overflow:auto;max-width:100%;scrollbar-width:thin}
+table{width:100%;font-size:13px;border-collapse:collapse;text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:600;background:#f2f6f6}
+th,td{padding:10px 9px;border-bottom:1px solid #e4ebec}
+td:first-child,th:first-child{text-align:left}
+tbody tr:hover{background:#f7fafa}
+.heat{margin:15px 0 0;border:0;table-layout:fixed;border-collapse:separate;border-spacing:4px}
+.heat th,.heat td{border:0;text-align:center;padding:0;font-size:12px;background:none}
+.heat td:first-child,.heat th:first-child{width:68px;text-align:left;font-weight:600;color:var(--muted)}
+.heat td button{display:block;width:100%;padding:9px 1px;border:1px solid transparent;line-height:1.45;color:var(--ink);border-radius:6px}
+.heat td button:hover{box-shadow:inset 0 0 0 1px var(--teal)}
+.heat td button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
+.heat b{font-weight:620}
+.heat small{display:block;font-size:11px}
+.heat b:before{content:"";display:inline}
+#hint{background:var(--heat);color:var(--rust);margin-top:14px}
+.daily{display:grid;grid-template-columns:repeat(31,1fr);align-items:end;gap:4px;margin-top:15px}
+.daily button{display:flex;flex-direction:column-reverse;background:none;border:0;border-radius:4px;color:var(--muted);padding:3px 0;font-size:12px;align-items:center}
+.daily button i{display:block;width:75%;background:var(--teal);border-radius:3px 3px 0 0;margin-bottom:3px}
+.daily button:hover,.daily button[aria-pressed=true]{background:#d8e8ea;color:var(--ink);font-weight:750}
+.daily button[aria-pressed=true] i{background:var(--blue)}
+details{margin-top:13px;font-size:14px}
+summary{cursor:pointer;color:var(--teal);font-weight:600}
+details p{margin:8px 0}
+ul{padding-left:20px;color:var(--muted);margin-bottom:5px}li+li{margin-top:8px}
+footer{font-size:12px;color:var(--muted);margin:20px 2px 0}
+@media(max-width:940px){.sim{grid-template-columns:1fr}.grid{grid-template-columns:1fr}main{padding:22px}.kpi{grid-template-columns:1fr 1fr}.plot{max-width:660px;margin-left:auto;margin-right:auto}.daily{grid-template-columns:repeat(16,1fr)}nav a{display:none}}
+@media(max-width:560px){main{padding:14px 11px 30px}.hero{padding:23px 18px 21px}.card{padding:18px 14px}.brand{font-size:11px}header{font-size:11px;letter-spacing:0;gap:8px}.hero p{font-size:14px}.kpi{gap:16px 8px}.kpi small{font-size:11px}.kpi b{font-size:23px}h2{font-size:19px}.chips button{font-size:13px;padding:5px 10px}nav{gap:8px}nav span{display:none}.legend{gap:10px;font-size:12px}.controls{gap:10px 7px}.controls select{font-size:13px;padding:6px}.controls label{flex:1 1 42%;min-width:0}.heat{border-spacing:2px}.heat td button{font-size:12px}.heat td:first-child,.heat th:first-child{width:50px}.heat th{font-size:11px}.bridge>div{grid-template-columns:100px 1fr 64px;gap:6px}.daily{gap:2px}.metrics b{font-size:16px}.daily button{font-size:11px}.result{padding:14px}.plot{min-height:160px}.row{gap:10px}th,td{padding:8px 6px}}
+@media print{body{background:white}main{padding:0}.grid,.sim{grid-template-columns:1fr}section,.card{break-inside:avoid}nav a,.reset{display:none}*{print-color-adjust:exact}.table-scroll{overflow:visible}table{font-size:10px}.hero{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#102e40"/><path d="M6 9H23 M6 16H17 M6 23H12" stroke="#8cdacd" stroke-width="3.4"/><path d="M26 23H17 M26 16H21" stroke="#fff" stroke-width="3.4"/></svg>订单簿研究　/　03</div><div>BYBIT 现货　·　2025 年 8 月</div></header>
+<div class="hero">
+<span class="tag">样本外盲测　 /　 31 个 UTC 交易日</span>
+<h1><span style="white-space:nowrap">能预测下一秒，</span><span style="white-space:nowrap">能覆盖交易成本吗？</span></h1>
+<p>每笔 1 万 USDT，延迟 200 毫秒，单边收费 2 个基点。在此假设下，BTC 和 ETH 的模拟交易扣费后均为净亏损。</p>
+<small id="heroLabel"></small>
+<div class="kpi" id="heroStats"></div>
+</div>
+<nav aria-label="选择样本"><div class="chips" id="asset"><button data-s="BTCUSDT" aria-pressed="true">BTC</button><button data-s="ETHUSDT" aria-pressed="false">ETH</button></div>
+<div class="chips" id="horizon"><button data-h="1" aria-pressed="true">1 秒主模型</button><button data-h="60" aria-pressed="false">60 秒参考</button></div><span></span>
+<a href="#execution">执行模拟</a><a href="#days">逐日复核</a><a href="#evidence">稳健性检验</a></nav>
+<div class="grid">
+<article class="card"><span class="tag">01　预测校准</span><h2>信号越强，实际变动越大吗？</h2><p class="deck">按 7 月 BTC 预测值固定十组边界，8 月每组样本量可以不同。</p>
+<div class="legend"><span><i></i>实际收益</span><span><i class="pred"></i>模型预测</span><span><i class="half"></i>中位半价差</span></div>
+<div class="plot" id="decilePlot"></div><div class="textbox" id="decileNote"></div>
+<details><summary>查看各组数量与均值</summary><div class="table-scroll" id="decileTable"></div></details>
+</article>
+<article class="card"><span class="tag">02　信号衰减</span><h2>同一信号，向前看得更远</h2><p class="deck">固定模型输出，计算与不同期限中间价收益的日均相关系数。</p>
+<div class="legend"><span><i></i>日均 IC</span><span><i class="ref"></i>1 秒处数值的一半</span></div>
+<div class="plot" id="decayPlot"></div><div class="textbox" id="decayNote"></div>
+<details><summary>查看非重叠抽样与统计量</summary><div class="table-scroll" id="strict"></div></details>
+</article>
+</div>
+<section class="card" id="execution">
+<div class="row"><div><span class="tag">03　交易成本</span><h2>把预测换成一笔模拟交易</h2></div><button class="reset" id="reset">恢复基准情景</button></div>
+<p class="deck">仅改变这里的执行假设。每笔收益以入场金额为分母，1 个基点等于 0.01%。默认双向交易包含假设可卖空的情景。</p>
+<div class="controls">
+<label>成交与离场规则<select id="rule"><option value="fixed">主动 · 固定时间</option><option value="reversal">主动 · 信号反转</option><option value="quote">挂单 · 报价穿价</option><option value="quote_or_non_rpi">挂单 · 加非 RPI 成交</option><option value="quote_or_all">挂单 · 加所有成交</option></select></label>
+<label>方向<select id="direction"><option value="symmetric">双向</option><option value="long_only">只做多</option></select></label>
+<label>入场金额（USDT）<select id="amount"><option value="100">100</option><option value="10000" selected>10,000</option><option value="50000">50,000</option><option value="200000">200,000</option></select></label>
+<label>延迟（毫秒）<select id="delay"><option>0</option><option selected>200</option><option>500</option><option>1000</option><option>5000</option></select></label>
+<label id="passiveFee" hidden>挂单费（基点）<select id="maker"><option>-1</option><option selected>0</option><option>1</option><option>2</option></select></label>
+<label>主动单边费（基点）<select id="fee"><option>0</option><option selected>2</option><option>5</option><option>10</option></select></label>
+</div>
+<div class="sim">
+<div><div id="result" class="result" aria-live="polite"></div><div class="bridge" id="bridge"></div><div class="metrics" id="details"></div></div>
+<div><h3>金额和延迟如何影响结果？</h3><p class="explain">点击单元格切换。上行是每笔净收益（基点），下行是实际模拟成交笔数占尝试次数的比例。</p>
+<table class="heat" id="matrix"></table>
+<div class="textbox" id="simNote"></div><div id="hint" class="textbox" hidden></div></div>
+</div>
+<details><summary>了解撮合、持仓和成本分解</summary>
+<ul><li>决策每 5 秒一次，模型阈值固定。挂单、等待和持仓期间不能重复开仓。到达时间取最近一次已发布的有效报价，同毫秒按档案内最后一条更新。</li>
+<li>主动入场最多扫十档，深度不足则放弃。离场按原始币数量反向成交，深度不足就等到能一次性成交。反转规则在下一次预测与持仓异号时提前退出。费用用两边真实模拟交易额分别计算。</li>
+<li>挂单放在同侧最优价，只检查挂出后半个预测期内的严格穿价。报价版本看对侧报价，其他版本也接受指定范围的主动成交。假设整笔成交，统一在挂单时刻加预测期后主动平仓。未成交的收益记为零，仅在按尝试次数平均时纳入。</li>
+<li>成本分解使用同一组成交。先看决策时中间价，再移动入场和离场时间，加入提前或推迟离场的影响，然后替换成最优价和十档实际均价，最后扣费。切换延迟和金额会改变可成交样本，跨格差值同时包含样本变化。</li>
+<li>每笔平仓后释放交易资格。双向模拟没有计算借币、资金占用和订单冲击。历史挂单无法复原真实排队位置。负的盈亏平衡费率表示需要净返佣才能持平。</li></ul></details>
+</section>
+<section class="card" id="days"><span class="tag">04　逐日复核</span><h2>结论由少数几天驱动吗？</h2><p class="deck">柱高为每日预测 R² 的绝对值，负值标有负号。选择日期查看固定时间主动成交基准，日期按 UTC 计算。</p>
+<div id="dailyPlot" class="daily"></div><div class="textbox" id="dayNote" aria-live="polite"></div><div class="metrics" id="concentration"></div>
+</section>
+<section class="card"><span class="tag">05　失败样本</span><h2>一秒主模型亏损最大的五笔交易</h2><p class="deck" id="episodeNote"></p><div class="table-scroll" id="episodes"></div>
+<details><summary>如何读这张表</summary><p>中间价变动按持仓方向计，区间从实际入场至实际平仓。成交流向按决策后至离场的主动买卖金额差占比计算，已按交易方向调整。负值代表与持仓相反。成交文件缺少可验证的发布时间，这些事后观察只能帮助复盘。</p></details>
+</section>
+<section class="card" id="evidence"><span class="tag">06　补充检验</span><h2>换一套计算方式，结论还成立吗？</h2><p class="deck">以下检验在查看冻结结果后进行，沿用相同阈值和执行基准。</p><div class="table-scroll" id="checks"></div><div class="textbox" id="stability"></div>
+<details><summary>数据与统计方法</summary>
+<ul><li>2025 年 6 月用 BTC 训练，7 月比较 96 个组合，冻结 1 秒主模型和 60 秒参考模型，8 月进行一次样本外评价。ETH 沿用 BTC 模型、阈值和分组边界。预测目标为中间价对数收益，模拟交易按简单收益核算。</li>
+<li>仅使用订单簿发布时间，保留 52 个盘口特征。每个自然日需要完整的一小时预热，剔除断档前后各 300 秒并预留最长标签时间。追溯性排除只影响评估样本。滚动对照限用各周一之前的 14 天 BTC 数据。</li>
+<li>R² 衡量相对零收益预测的平方误差改善，日均 IC 是每日预测与实际收益的皮尔逊相关系数的均值。置信区间使用 UTC 日为单位的三日循环区块，成对重采样 10,000 次，取 2.5% 和 97.5% 分位数，仅反映这个月内的不确定性。</li>
+<li>逐笔重建 62 个资产日，共 26,714,045 条盘口事件、47,864,690 笔公开成交。两种资产各有 4 处长间隔。8 月 23 日 ETH 日末快照序列号不同，买卖两侧共 400 档已与重放及次日首帧核对。</li>
+<li>模拟中 34 个大额情景跨过次日首个决策时点后才平仓。8 月 31 日的 30 个 ETH 挂单情景无法在月内完整平仓，保留为空。未引入 9 月数据。</li></ul></details>
+</section>
+<footer>本地研究记录　·　2025 年 8 月　·　Bybit BTC/USDT 和 ETH/USDT 现货　·　无实盘交易或账户费率数据</footer>
+</main>
+<script>
+"use strict";
+const data=/*DATASET*/;
+const $=id=>document.getElementById(id);
+const paths=data.paths.map(r=>Object.fromEntries(data.keys.map((k,j)=>[k,r[j]])));
+const read=(k)=>$(k).value;
+const fmt=(x,n=3)=>x==null?"—":Number(x).toFixed(n).replace(/^-/,"−");
+const sign=(x,n=3)=>x==null?"—":(x>0?"+":"")+fmt(x,n);
+const pct=(x,n=2)=>x==null?"—":fmt(100*x,n)+"%";
+const amount=x=>Number(x).toLocaleString("en-US");
+const range=(ci,scale=1,n=3)=>fmt(ci[0]*scale,n)+" 至 "+fmt(ci[1]*scale,n);
+const tone=v=>v<0?"negative":"positive";
+const metric=(a,b)=>"<div><small>"+a+"</small><b>"+b+"</b></div>";
+const table=(heads,rows)=>"<table><thead><tr>"+heads.map(h=>"<th scope='col'>"+h+"</th>").join("")+"</tr></thead><tbody>"+rows.map(row=>"<tr>"+row.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+let symbol="BTCUSDT",h=1,day=1;
+const active=r=>r.symbol===symbol && r.h===h;
+const base=()=>data.anchors.find(r=>active(r)&&r.rule==="fixed");
+const forecast=()=>data.forecasts.find(active);
+function draw(id,labels,series,options){
+ const width=Math.max(260,$(id).clientWidth),height=222,L=44,R=14,T=25,B=30;
+ const x=i=>L+(i+.5)*(width-L-R)/labels.length;
+ const span=(width-L-R)/labels.length;
+ const a=series.flatMap(s=>s.values).filter(v=>v!=null);
+ const top=Math.max(0,...a),bottom=Math.min(0,...a);
+ let step=(top-bottom)/4;
+ const mult=10**Math.floor(Math.log10(step||.1));
+ step=mult*([1,1.5,2,2.5,3,4,5,6,8,10].find(d=>d>=step/mult)||10);
+ const min=Math.floor(bottom/step)*step,max=Math.ceil(top/step)*step;
+ const y=v=>T+(height-B-T)*(max-v)/(max-min||1);
+ const line=(a,b,c,d,style)=>"<line x1='"+a+"' y1='"+b+"' x2='"+c+"' y2='"+d+"' "+style+"/>";
+ const txt=(x,y,s,attr="")=>"<text x='"+x+"' y='"+y+"' "+attr+">"+s+"</text>";
+ let out=txt(0,13,options.unit);
+ for(let i=0;i<=Math.round((max-min)/step);i++){
+  const t=min+i*step;
+  out+=line(L,y(t),width-R,y(t),"stroke='"+(Math.abs(t)<1e-8?"#8499a3":"#dae3e5")+"'");
+  out+=txt(L-7,y(t)+4,fmt(Math.abs(t)<1e-9?0:t,2),"text-anchor='end'");
+ }
+ labels.forEach((s,i)=>out+=txt(x(i),height-8,s,"text-anchor='middle'"));
+ series.forEach(s=>{
+  if(s.kind==="bars"){
+   s.values.forEach((v,i)=>{
+    if(v==null)return;
+    const w=span*.54;
+    out+="<rect x='"+(x(i)-w/2)+"' y='"+Math.min(y(v),y(0))+"' width='"+w+"' height='"+Math.max(.5,Math.abs(y(v)-y(0)))+"' rx='1.5' fill='"+s.color+"'><title>"+labels[i]+" · "+fmt(v,4)+"</title></rect>";
+   });
+  }else{
+   const points=s.values.map((v,i)=>x(i)+","+y(v)).join(" ");
+   out+="<polyline points='"+points+"' fill='none' stroke='"+s.color+"' stroke-width='2' "+(s.kind==="ref"?"stroke-dasharray='5 4'":"")+"/>";
+   if(s.kind==="line")s.values.forEach((v,i)=>{
+    out+="<circle cx='"+x(i)+"' cy='"+y(v)+"' r='3.6' fill='"+s.color+"' stroke='#fff' stroke-width='1.1'><title>"+labels[i]+" · "+fmt(v,4)+"</title></circle>";
+    if(options.points)out+=txt(x(i),y(v)-10,fmt(v,3),"text-anchor='middle' class='value'");
+   });
+  }
+ });
+ $(id).innerHTML="<svg role='img' aria-label='"+options.alt+"' viewBox='0 0 "+width+" "+height+"'>"+out+"</svg>";
+}
+function plots(){
+ const f=forecast(),b=f.calibration,d=f.decay;
+ draw("decilePlot",b.map(r=>r.decile),[
+  {kind:"bars",values:b.map(r=>r.return_bps),color:"#007769"},
+  {kind:"line",values:b.map(r=>r.forecast_bps),color:"#225f95"},
+  {kind:"ref",values:b.map(r=>r.half_spread_bps),color:"#994012"}],
+  {unit:"中间价收益（基点）",alt:"按七月边界从低到高的十组收益及半价差"});
+ draw("decayPlot",d.map(v=>v.h+"s"),[
+  {kind:"ref",values:d.map(()=>d[0].mean_daily_ic/2),color:"#225f95"},
+  {kind:"line",values:d.map(r=>r.mean_daily_ic),color:"#006757"}],
+  {unit:"日均 IC",alt:"固定信号在六种期限上的日均相关系数",points:true});
+}
+function overview(){
+ const f=forecast(),s=f.base,a=base(),b=f.calibration,d=f.decay,hit=d.findIndex(r=>r.mean_daily_ic<=d[0].mean_daily_ic/2);
+ $("heroLabel").textContent=symbol.slice(0,3)+" / USDT　·　"+h+" 秒"+(h===1?"主模型":"参考模型")+"　·　"+amount(s.n)+" 个决策点　·　主动成交基准";
+ $("heroStats").innerHTML=[
+  ["样本外 R²",pct(s.r2,3),"相对零收益预测","good"],
+  ["日均 IC",fmt(s.mean_daily_ic),s.ic_positive_days+" / 31 天为正",""],
+  ["每笔费前收益",sign(a.gross_bps)+" bp",amount(a.filled)+" 笔模拟成交",a.gross_bps>0?"good":"bad"],
+  ["每笔净收益",sign(a.net_bps)+" bp",a.net_positive_days+" / 31 天净盈利","bad"]
+ ].map(([k,v,n,c])=>"<div><small>"+k+"</small><b class='"+c+"'>"+v+"</b><small>"+n+"</small></div>").join("");
+ $("decileNote").textContent="最低组至最高组的实际收益差为 "+fmt(b[9].return_bps-b[0].return_bps)+" 个基点。两端合计占样本 "+pct((b[0].n+b[9].n)/s.n,1)+"，固定分组可能偏离等频。";
+ $("decileTable").innerHTML=table(["组","样本量","预测 bp","实际 bp","半价差 bp"],b.map(r=>[r.decile,amount(r.n),fmt(r.forecast_bps),fmt(r.return_bps),fmt(r.half_spread_bps,4)]));
+ $("decayNote").textContent=(hit>0?"日均 IC 在 "+d[hit-1].h+" 到 "+d[hit].h+" 秒之间降至初始值的一半。":"测量范围内没有减半。")+"当前模型的样本外 R² 为 "+pct(s.r2,3)+"，95% 区间为 "+range(s.r2_ci,100,3)+"%。";
+ $("strict").innerHTML=table(["抽样间隔","决策点","R²","日均 IC","误差改善 t"],[s,f.nonoverlap].map(r=>[r.step_seconds+" 秒",amount(r.n),pct(r.r2,3),fmt(r.mean_daily_ic),fmt(r.gain_nw_t,2)]))+"<p>t 值以平方误差相对零预测的改善为对象，使用 Newey–West 校正。主模型的 5 秒抽样本身已无重叠。</p>";
+ plots();
+}
+function scenario(){
+ const rule=read("rule"),passive=rule.startsWith("quote");
+ if(passive)$("direction").value="symmetric";
+ $("direction").disabled=passive;
+ $("passiveFee").hidden=!passive;
+ const entry=Number(read(passive?"maker":"fee")),exit=Number(read("fee"));
+ const grid=paths.filter(r=>active(r)&&r.rule===rule&&r.direction===read("direction"));
+ const value=r=>r.status==="ok"?r.gross_bps-entry-exit*(r.turnover_multiple-1):null;
+ const r=grid.find(x=>x.delay===Number(read("delay"))&&x.amount===Number(read("amount")));
+ const pnl=value(r);
+ $("hint").hidden=pnl!==null;
+ $("details").innerHTML="";
+ $("bridge").innerHTML="";
+ if(pnl==null){
+  $("result").innerHTML="<small>每笔模拟净收益</small><br><strong>无法定价</strong><p>月末存在未平仓订单</p>";
+  $("hint").textContent="8 月 31 日盘内没有足够的十档深度完成平仓。整个情景不报告平均收益，未用零值替代。";
+ }else{
+  const anchorFee=entry===r.entry_fee_bps&&exit===r.exit_fee_bps;
+  const interval=anchorFee&&r.net_bps_lo!=null?"三日区块 95% 区间　"+fmt(r.net_bps_lo)+" 至 "+fmt(r.net_bps_hi)+" bp":(anchorFee?"部分重采样没有成交，区间不可用。":"按当前费率重算。切回预设费率可查看区间。");
+  $("result").innerHTML="<small>每笔模拟净收益</small><br><strong class='"+tone(pnl)+"'>"+sign(pnl)+" bp</strong>　<span class='money'>"+sign(pnl*r.amount/10000,3)+" USDT / 笔</span><p class='explain'>"+interval+"</p>";
+  const terms=[["决策时中间价",r.decision_bps],["延迟影响",r.latency_change_bps],["提前或延后平仓",r.timing_change_bps],["最优价影响",r.touch_change_bps],["十档深度影响",r.depth_change_bps],["费前收益",r.gross_bps],["双边手续费",pnl-r.gross_bps]];
+  const max=Math.max(...terms.map(([k,v])=>Math.abs(v)),.01);
+  $("bridge").innerHTML=terms.map(([k,v])=>{
+   const w=Math.abs(v)*50/max;
+   return "<div><span>"+k+"</span><div class='rail'><i style='left:"+(v>=0?50:50-w)+"%;width:"+w+"%;background:"+(v<0?"#b0541c":"#007769")+"'></i></div><b>"+sign(v)+"</b></div>";
+  }).join("")+"<p class='explain'>单位为基点。费前收益是前五项之和。</p>";
+  const balanced=passive?r.gross_bps-exit*(r.turnover_multiple-1):r.breakeven_equal_bps;
+  const items=[["成交 / 尝试",amount(r.filled)+" / "+amount(r.attempts)],["平均每次尝试",sign(pnl*r.taken_rate)+" bp"],
+   [passive?"按挂单计算的成交率":"深度不足放弃率",pct(passive?r.fill_rate:r.depth_rejection_rate)],["深度不足延迟平仓",pct(r.depth_delayed_rate)],
+   [passive?"持平所需挂单费":"持平所需单边费",sign(balanced,4)+" bp"],["延期平仓平均等待",r.waiting_ms_per_deferral==null?"无延期":fmt(r.waiting_ms_per_deferral/1000,3)+" 秒"]];
+  if(passive)items.push(["成交后 5 秒价格变动",sign(r.mark5_bps)+" bp"],["未成交时错过的变动",sign(r.unfilled_move_bps)+" bp"]);
+  $("details").innerHTML=items.map(([k,v])=>metric(k,v)).join("");
+ }
+ const sizes=[100,10000,50000,200000],delays=[0,200,500,1000,5000];
+ let matrix="<thead><tr><th scope='col'>毫秒</th>"+sizes.map(z=>"<th scope='col'>"+amount(z)+"</th>").join("")+"</tr></thead><tbody>";
+ delays.forEach(t=>{
+  matrix+="<tr><td>"+t+"</td>";
+  sizes.forEach(z=>{
+   const cell=grid.find(x=>x.delay===t&&x.amount===z),v=value(cell);
+   const bg=v==null?"#eef1f2":v>=0?"#e1f3ef":"rgba(210,110,40,"+Math.min(.23,.06+.018*Math.abs(v))+")";
+   const caption=v==null?"—":sign(v,2);
+   const sub=v==null?"未平仓":pct(cell.taken_rate,1);
+   const info=t+" 毫秒，"+z+" USDT，"+(v==null?"无法定价":"净收益 "+fmt(v)+" 基点，成交占比 "+sub);
+   matrix+="<td><button style='background:"+bg+"' aria-label='"+info+"' data-t='"+t+"' data-z='"+z+"' aria-pressed='"+(cell===r)+"'><b>"+caption+"</b><small>"+sub+"</small></button></td>";
+  });
+  matrix+="</tr>";
+ });
+ $("matrix").innerHTML=matrix+"</tbody>";
+ $("simNote").textContent="列为入场金额（USDT），行为延迟（毫秒）。"+(passive?"挂单代理按严格穿价判定，可能发生逆向选择。这里假设整笔成交，无法确认真实排队位置。":"主动单会消耗对手方十档深度。下单金额增大时，可成交的机会可能急剧减少。");
+}
+function dateView(){
+ const f=forecast(),a=base();
+ const m=Math.max(...f.daily.map(d=>Math.abs(d.r2)));
+ $("dailyPlot").innerHTML=f.daily.map((d,i)=>{
+  const j=i+1;
+  const label=d.day+"　R² "+pct(d.r2,3);
+  const color=d.r2<0?"background:#aa511d;":"";
+  return "<button aria-pressed='"+(day===j)+"' aria-label='"+label+"' title='"+label+"' data-d='"+j+"'>"+(d.r2<0?"−":"")+j+"<i style='"+color+"height:"+Math.max(3,Math.round(Math.abs(d.r2)*80/m))+"px'></i></button>";
+ }).join("");
+ const d=f.daily[day-1],v=data.daily.find(r=>active(r)&&r.day===d.day),coverage=data.coverage.find(r=>r.symbol===symbol&&r.day===d.day);
+ $("dayNote").textContent=d.day+"　·　预测 R² "+pct(d.r2,3)+"　·　IC "+fmt(d.ic)+"　·　成交 "+amount(v.filled)+" 笔　·　每笔净收益 "+sign(v.net_bps)+" bp　·　报价过期 "+fmt(coverage.stale_ms/1000)+" 秒";
+ $("concentration").innerHTML=metric("每日 R² 为正",f.base.r2_positive_days+" / 31 天")+metric("成交最多的三天占比",pct(a.top3_fill_share))+metric("盈亏绝对值最大的三天占比",pct(a.top3_abs_cash_share))+metric("剔除这三天后的每笔净收益",sign(a.net_ex_top3_abs_bps)+" bp");
+}
+function episodes(){
+ if(data.tails){
+  const t=data.tails.find(v=>v.symbol===symbol);
+  $("episodeNote").textContent=symbol.slice(0,3)+" · 一秒主动成交基准。最差的五笔中有 "+t.adverse+" 笔的后续主动成交方向与持仓相反。仓库版仅提供汇总。";
+  $("episodes").innerHTML=table(["样本","最低净收益 bp","平均净收益 bp","平均持仓中间价变动 bp","延期平仓"],[[t.n,sign(t.min_net),sign(t.mean_net),sign(t.mean_move),t.deferred+" 笔"]]);
+  return;
+ }
+ const e=data.episodes.filter(v=>v.symbol===symbol);
+ $("episodeNote").textContent=symbol.slice(0,3)+" · 仅展示固定一秒基准，按净收益从低到高排列。以下 "+e.filter(v=>v.post_signed_trade_share<0).length+" 笔的后续主动成交方向与持仓相反。";
+ $("episodes").innerHTML=table(["决策时间（UTC）","方向","预测 bp","持仓中间价 bp","净收益 bp","延迟平仓 ms","成交流向"],
+ e.map(v=>[v.decision_utc.slice(5,23).replace("T"," "),v.side==="buy"?"做多":"做空",sign(v.signal_bps),sign(v.mid_move_bps),"<b>"+sign(v.net_bps)+"</b>",v.wait_ms,pct(v.post_signed_trade_share,1)]));
+}
+function controls(){
+ const a=base(),f=forecast(),weekly=data.calendar.find(active),clock=data.clock.find(active);
+ const num=k=>data.numeric.find(r=>active(r)&&r.variant===k);
+ const v=num("integer"),d=num("direct");
+ const checks=[
+  ["冻结基准",f.base.r2,a.filled,a.net_bps],
+  ["直接窗口求和",d.r2,d.filled,d.net_bps],
+  ["整数订单流",v.r2,v.filled,v.net_bps],
+  ["仅用当时可知信息筛选",clock.causal_scorable_r2,a.filled+clock.new_trades-clock.removed_trades,clock.causal_net_bps],
+  ["每周更新 BTC 模型",weekly.weekly_r2,weekly.weekly_n,weekly.weekly_net]];
+ $("checks").innerHTML=table(["计算方式","R²","模拟成交笔数","每笔净收益 bp"],checks.map(t=>[t[0],pct(t[1],5),amount(t[2]),sign(t[3],6)]));
+ $("stability").textContent="改用整数数量后，"+v.switched+" 个决策点改变了是否触发的判断。去掉事后排除规则，恢复 "+clock.restored+" 个决策点，其中 "+clock.unavailable_targets+" 个缺少有效收益终点。每周更新相对冻结模型的 R² 变化为 "+sign(weekly.delta_r2*100,3)+" 个百分点，95% 区间为 "+range(weekly.delta_r2_ci,100,3)+" 个百分点。";
+}
+function render(){
+ document.querySelectorAll("[data-s]").forEach(el=>el.setAttribute("aria-pressed",String(el.dataset.s===symbol)));
+ document.querySelectorAll("[data-h]").forEach(el=>el.setAttribute("aria-pressed",String(Number(el.dataset.h)===h)));
+ overview();scenario();dateView();episodes();controls();
+}
+$("asset").addEventListener("click",ev=>{const t=ev.target.closest("[data-s]");if(t){symbol=t.dataset.s;render()}});
+$("horizon").addEventListener("click",ev=>{const t=ev.target.closest("[data-h]");if(t){h=Number(t.dataset.h);render()}});
+$("dailyPlot").addEventListener("click",ev=>{const t=ev.target.closest("[data-d]");if(t){day=Number(t.dataset.d);dateView();$("dailyPlot").querySelector("[aria-pressed=true]").focus({preventScroll:true})}});
+$("matrix").addEventListener("click",ev=>{const t=ev.target.closest("[data-z]");if(t){$("delay").value=t.dataset.t;$("amount").value=t.dataset.z;scenario();$("matrix").querySelector("[aria-pressed=true]").focus({preventScroll:true})}});
+document.querySelectorAll("select").forEach(el=>el.addEventListener("change",scenario));
+$("reset").addEventListener("click",()=>{
+ Object.entries({rule:"fixed",direction:"symmetric",amount:10000,delay:200,maker:0,fee:2}).forEach(([k,v])=>$(k).value=v);
+ scenario();
+});
+let wait;
+window.addEventListener("resize",()=>{clearTimeout(wait);wait=setTimeout(plots,80)});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BTC / USDT · 现货数据核验</title>
+<style>
+:root{--ink:#142f3f;--muted:#536b78;--paper:#f4f6f6;--line:#dae3e6;--sea:#00665d;--soft:#e5f3ef;--warn:#944316;--peach:#fff1df;--blue:#226291}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.62 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1220px;padding:38px 38px 52px;margin:auto}
+header,section,aside,footer{min-width:0}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.eyebrow{font-size:12px;letter-spacing:.13em;color:var(--sea);font-weight:700;text-transform:uppercase}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,4vw,44px);line-height:1.2;letter-spacing:-.04em;margin:9px 0 13px}
+h1 span{font-size:.64em;font-weight:550;vertical-align:3px;letter-spacing:0}
+h2{font-size:19px;line-height:1.5}
+h3{font-size:15px;font-weight:650}
+p,small,.muted{color:var(--muted)}
+small,.small{font-size:13px}
+a{color:#165f88;text-underline-offset:3px}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:5px;padding:4px 10px;font-size:13px;white-space:nowrap;font-weight:600}
+.badge.warn{border-color:#e5bf9d;background:var(--peach);color:var(--warn)}
+.good{background:var(--soft);color:var(--sea)}
+.metrics{margin:24px 0 20px;display:grid;grid-template-columns:repeat(4,1fr);background:var(--ink);color:white;border-radius:15px;padding:22px 0}
+.metrics div{padding:0 24px;border-left:1px solid #45606d}
+.metrics div:first-child{border:0}
+.metrics span{display:block;font-size:13px;color:#c5d7de}
+.metrics b{display:block;font-size:clamp(23px,2.6vw,34px);font-weight:550;letter-spacing:-.02em;margin:2px 0 0;line-height:1.3}
+.grid{display:grid;grid-template-columns:1.65fr 1fr;gap:18px}
+.panel{background:white;border:1px solid var(--line);border-radius:15px;padding:23px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.months{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:18px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin-top:9px}
+.days span{text-align:center;font-size:12px;color:var(--muted);padding:1px 0}
+button{cursor:pointer;color:inherit;font:inherit;border:none;background:none;border-radius:6px;transition:background .12s,box-shadow .12s}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #389cda;outline-offset:3px}
+.days button{position:relative;padding:0;height:36px;min-width:0;font-size:14px;font-weight:600}
+.days button.warn{background:var(--peach);color:var(--warn)}
+.days button.warn:after{content:"!";font-size:10px;position:absolute;right:2px;top:0}
+.days button[aria-pressed=true]{background:var(--ink);color:white;box-shadow:0 0 0 2px white,0 0 0 3px var(--ink)}
+.days button:hover{box-shadow:inset 0 0 0 2px #5f91a9}
+.calendar p{margin-top:14px}
+#detail h2{font-size:22px}
+#detail p{font-size:13px;margin-top:10px}
+dl{margin:13px 0 12px}
+dl div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #e9edee;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;font-weight:600;text-align:right}
+.notice{border-radius:7px;padding:10px 13px;font-size:13px;background:var(--peach);color:var(--warn);margin-top:10px}
+.block{margin-top:18px}
+select{border:1px solid #b8c9cf;padding:6px 10px;background:white;color:var(--ink);border-radius:6px;font:inherit;font-size:14px}
+#bars{display:flex;gap:2px;height:136px;border-bottom:1px solid #b6c7cb;background:linear-gradient(#e6edef 1px,transparent 1px) 0 0 / 100% 50%;margin:16px 0 0 62px;position:relative}
+#bars button{display:flex;align-items:flex-end;flex:1;padding:0;min-width:0;border-radius:0}
+#bars i{display:block;width:100%;min-height:1px;background:var(--blue);border-radius:2px 2px 0 0}
+#bars button:hover{background:#eef2f3}
+#bars button[aria-pressed=true] i{background:var(--warn);outline:1px solid var(--ink);outline-offset:1px}
+#bars button[aria-pressed=true]:before{content:"▼";font-size:11px;position:absolute;top:-14px;color:var(--warn)}
+.axis{position:absolute;right:calc(100% + 10px);font-size:12px;color:var(--muted);transform:translateY(-50%);white-space:nowrap}
+.xaxis{display:flex;justify-content:space-between;margin-left:62px;font-size:12px;color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px;margin-top:13px}
+.two p{font-size:14px;margin:5px 0}
+details{margin-top:18px}
+summary{font-size:16px;font-weight:650;cursor:pointer}
+.scroll{overflow-x:auto;margin-top:12px;max-height:410px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right}
+th{position:sticky;top:0;background:#eff4f5}
+th:first-child,td:first-child{text-align:left}
+footer{font-size:13px;margin-top:18px;color:var(--muted)}
+@media(max-width:1000px){.grid{grid-template-columns:1fr}.months{gap:24px}.metrics div{padding:0 16px}}
+@media(max-width:680px){
+main{padding:22px 14px}header{display:block}header .badge{margin-top:12px}h1 span{display:block;margin-top:8px}
+.panel{padding:16px}.metrics{grid-template-columns:1fr 1fr;row-gap:18px;margin:18px 0}.metrics div:nth-child(3){border:0}
+.metrics b{font-size:21px}.months,.two{grid-template-columns:1fr;gap:16px}.days button{height:39px}
+#bars{margin-left:43px;gap:1px}.xaxis{margin-left:43px}.axis{right:calc(100% + 6px)}
+small,.small{font-size:12px}dl div{font-size:13px}.line{gap:6px}
+}
+@media print{main{padding:0}.panel,.metrics{break-inside:avoid}body{background:white}*{print-color-adjust:exact}}
+</style>
+<main>
+<header><div><div class="eyebrow">Bybit Spot &nbsp; / &nbsp; 2025.06 — 07 &nbsp; / &nbsp; UTC</div>
+<h1>BTC / USDT &nbsp;<span>现货数据核验</span></h1>
+<p id="lead"></p></div><span id="risk" class="badge warn"></span></header>
+<div class="metrics" id="metrics"></div>
+<div class="grid">
+<section class="panel calendar">
+<div class="line"><h2>逐日核验</h2><small>选择日期查看明细　! 需复核</small></div>
+<div class="months" id="months"></div>
+<p class="small" id="bounds"></p>
+</section>
+<aside class="panel" id="detail" aria-live="polite"></aside>
+</div>
+<section class="panel block">
+<div class="line"><h2>每日指标</h2><select id="measure" aria-label="每日指标">
+<option value="p95">盘口生成时间差 · P95（毫秒）</option>
+<option value="p99">盘口生成时间差 · P99（毫秒）</option>
+<option value="volume">RPI 成交量占比（%）</option>
+<option value="count">RPI 笔数占比（%）</option>
+<option value="maxgap">最大盘口间隔（毫秒）</option>
+</select></div>
+<p id="current" class="small"></p><div id="bars"></div>
+<div class="xaxis"><span>6 月 1 日</span><span>7 月 1 日</span><span>7 月 31 日</span></div>
+</section>
+<section class="panel block">
+<h2>怎样使用这批数据</h2>
+<div class="two"><div><h3>数据完整性</h3><p id="quality"></p><p id="purge"></p></div>
+<div><h3>未来数据泄漏检查</h3><p id="probe"></p><p>成交文件只有一个时间字段，无法核实每笔成交的发布时间。成交指标单独存储，不能直接当作实盘当时已知的信息。</p></div></div>
+</section>
+<details class="panel" open><summary id="interruptions"></summary><div class="scroll" id="events"></div></details>
+<details class="panel"><summary>逐日数据表</summary><div class="scroll" id="table"></div></details>
+<footer>时间均为 UTC。盘口生成时间差为 ts − cts，不包含网络传输。区间内成交按档案时间计数，排除两端。RPI 指零售价格改善成交。8 月未参与模型评估，本报告不涉及策略收益。
+<br>字段定义参见 Bybit <a href="https://bybit-exchange.github.io/docs/v5/websocket/public/orderbook">订单簿说明</a> 和 <a href="https://bybit-exchange.github.io/docs/v5/websocket/public/trade">成交说明</a>。所有图表数据均内嵌，可离线查看。</footer>
+</main>
+<script>
+"use strict";
+const data = /*AUDIT_DATA*/;
+
+const $=id=>document.getElementById(id), fmt=n=>n.toLocaleString("en-US"), pct=x=>(100*x).toFixed(3)+"%";
+const {summary:s, days, checks}=data, probe=checks.book_features;
+const metric=(name,value)=>"<div><span>"+name+"</span><b>"+value+"</b></div>";
+const allDays=Array.from({length:61},(_,i)=>new Date(Date.UTC(2025,5,i+1)).toISOString().slice(0,10));
+const index=new Map(days.map(d=>[d.day,d]));
+const marked=d=>d.review.length>0;
+let selected=(days.find(marked)||days[0]).day;
+$("lead").textContent=s.days+" 天均已逐秒复算。发现 "+s.long_gaps+" 段超时，最长 "+(Math.max(...days.map(d=>d.book.spacing_ms.p100))/1000).toFixed(1)+" 秒。对应时段共记录 "+fmt(days.flatMap(d=>d.interruptions).filter(g=>g.stale_ms>0).reduce((n,g)=>n+g.prints_inside,0))+" 笔成交。";
+$("risk").textContent="!　"+s.flagged_days.length+" 天需复核";
+$("metrics").innerHTML=metric("盘口消息（条）",fmt(s.book_events))+metric("成交（笔）",fmt(s.trade_events))
+  +metric("有效秒末报价（个）",fmt(s.days*86400-s.invalid_seconds))+metric("报价过期时长（秒）",(s.stale_ms/1000).toFixed(3));
+$("bounds").textContent=s.matching_boundaries+" / "+(s.days-1)+" 组跨日快照吻合。"+fmt(s.outside_day)+" 条越界记录已从当日统计中排除。";
+$("quality").textContent="已核对每秒买卖各十档、成交笔数和成交量。更新编号断点 "+s.update_id_breaks+" 处，买卖价交叉 "+s.crossed+" 次。"+s.invalid_seconds+" 个无效秒末中，"+s.opening_invalid_seconds+" 个发生在首份快照前。全期 RPI 按笔数占 "+pct(s.rpi_count_share)+"，按成交量占 "+pct(s.rpi_volume_share)+"。";
+$("purge").textContent="建议排除清单覆盖断档、重置、日初空白和样本切分边界，前后各扩 "+s.buffer_seconds+" 秒。合并后共 "+fmt(s.excluded_grid_seconds)+" 个秒末，占 "+pct(s.excluded_grid_seconds/(s.days*86400))+"。仅供事后筛选，不能用作特征。";
+$("probe").textContent="6 月 1 日正午后将盘口发布推迟 375 毫秒，改变挂单量、成交方向和成交量。"+probe.changed_suffix_columns+" 个盘口特征在扰动后发生变化。此前 "+fmt(probe.rows_compared)+" 秒的 "+probe.columns+" 个特征均逐字节一致。";
+for (const month of [6,7]){
+  const box=document.createElement("div"), grid=document.createElement("div");
+  box.innerHTML="<h3>"+month+" 月　<small class='muted'>"+(month===6?"训练期":"验证期")+"</small></h3>";
+  grid.className="days";
+  grid.innerHTML=Array.from("一二三四五六日").map(w=>"<span>"+w+"</span>").join("");
+  for (const label of allDays.filter(x=>Number(x.slice(5,7))===month)){
+    const day=index.get(label),button=document.createElement("button");
+    button.dataset.date=label;button.textContent=Number(label.slice(-2));
+    if(button.textContent==="1")button.style.gridColumn=(new Date(label).getUTCDay()+6)%7+1;
+    button.disabled=!day;
+    button.className=!day?"":marked(day)?"warn":"good";
+    button.setAttribute("aria-label",label+(day&&marked(day)?" 需复核":""));
+    button.onclick=()=>select(label);grid.appendChild(button);
+  }
+  box.appendChild(grid);$("months").appendChild(box);
+}
+const measures={
+ p95:[d=>d.book.latency_ms.p95," 毫秒"], p99:[d=>d.book.latency_ms.p99," 毫秒"],
+ volume:[d=>d.trades.rpi_share_by_volume*100,"%"],count:[d=>d.trades.rpi_share_by_count*100,"%"],
+ maxgap:[d=>d.book.spacing_ms.p100," 毫秒"]
+};
+function chart(){
+  const [value,unit]=measures[$("measure").value];
+  const top=Math.max(...days.map(value)), scale=top>1000?1000:top>100?50:top>10?5:top>1?1:.1;
+  const upper=Math.max(scale,Math.ceil(top/scale)*scale);
+  const show=d=>unit==="%"?value(d).toFixed(3)+unit:fmt(value(d))+unit;
+  $("bars").replaceChildren();
+  for(const t of [0,.5,1]){
+    const label=document.createElement("span");label.className="axis";
+    label.style.top=(1-t)*100+"%";label.textContent=fmt(upper*t);
+    $("bars").append(label);
+  }
+  for(const date of allDays){
+    const d=index.get(date),bar=document.createElement("button");
+    bar.disabled=!d;bar.dataset.date=date;
+    if(d){
+      bar.title=date+" · "+show(d);
+      bar.setAttribute("aria-label",bar.title);
+      bar.innerHTML="<i style='height:"+value(d)*100/upper+"%'></i>";
+      bar.onclick=()=>select(date);
+    }
+    $("bars").append(bar);
+  }
+}
+const time=ms=>new Date(ms).toISOString().slice(11,23);
+const gap=g=>time(g.last_ms)+" – "+time(g.next_ms);
+function select(date){
+  selected=date;
+  const d=index.get(date), b=d.book,t=d.trades;
+  document.querySelectorAll("button[data-date]").forEach(btn=>btn.setAttribute("aria-pressed",btn.dataset.date===date));
+  const list=[
+    ["盘口消息",fmt(b.events)+" 条"],["成交",fmt(t.events)+" 笔"],
+    ["无效秒末",b.invalid_seconds+" 个"],["最大消息间隔",fmt(b.spacing_ms.p100)+" 毫秒"],
+    ["生成时间差 P50 / P95",b.latency_ms.p50+" / "+b.latency_ms.p95+" 毫秒"],
+    ["RPI 笔数 / 成交量",pct(t.rpi_share_by_count)+" / "+pct(t.rpi_share_by_volume)]
+  ];
+  const label=marked(d)?"<span class='badge warn'>! 需复核</span>":"<span class='badge good'>已核验</span>";
+  $("detail").innerHTML="<div class='line'><h2>"+date+"</h2>"+label+"</div><dl>"+
+    list.map(([k,v])=>"<div><dt>"+k+"</dt><dd>"+v+"</dd></div>").join("")+"</dl>"+
+    (d.interruptions.length?"<div class='notice'>"+d.interruptions.length+" 次间隔异常或重置。首次发生于 "+time(d.interruptions[0].last_ms)+"，当天报价累计过期 "+(b.stale_ms/1000).toFixed(3)+" 秒。</div>":"")+
+    "<p>日初有 "+d.opening_invalid_seconds+" 个秒末未收到报价。全天无盘口消息的分钟数为 "+b.empty_minutes+"，无成交的分钟数为 "+t.empty_minutes+"。</p>";
+  const [value,unit]=measures[$("measure").value];
+  $("current").textContent="▼　"+date+"　"+(unit==="%"?value(d).toFixed(3):fmt(value(d)))+unit;
+}
+function table(head,rows){
+  return "<table><thead><tr>"+head.map(h=>"<th>"+h+"</th>").join("")+"</tr></thead><tbody>"+
+    rows.map(row=>"<tr>"+row.map(v=>"<td>"+v+"</td>").join("")+"</tr>").join("")+"</tbody></table>";
+}
+function pick(d){return "<button class='pick' data-target='"+d.day+"'><u>"+d.day+"</u></button>"}
+const events=days.flatMap(d=>d.interruptions.map(g=>[pick(d),gap(g),fmt(g.duration_ms),fmt(g.stale_ms),fmt(g.prints_inside),
+  ({snapshot:"快照重置",delta:"增量",end_of_file:"文件结束"})[g.recovery]]));
+$("interruptions").textContent="断档与快照重置 · "+events.length+" 处";
+$("events").innerHTML=table(["日期","时段（UTC）","间隔（毫秒）","过期（毫秒）","区间内成交（笔）","恢复方式"],events);
+$("table").innerHTML=table(["日期","盘口消息（条）","成交（笔）","无效秒末（个）","P95（毫秒）","RPI 成交量占比","复核"],
+days.map(d=>[pick(d),fmt(d.book.events),fmt(d.trades.events),d.book.invalid_seconds,d.book.latency_ms.p95,pct(d.trades.rpi_share_by_volume),marked(d)?"! 需复核":"—"]));
+document.querySelectorAll(".pick").forEach(b=>b.onclick=()=>{select(b.dataset.target);$("detail").scrollIntoView({block:"center"})});
+$("measure").onchange=()=>{chart();select(selected)};
+chart();select(selected);
+</script>
+</html>
