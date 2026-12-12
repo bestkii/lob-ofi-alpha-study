@@ -1,0 +1,354 @@
+"""Check the published aggregate tables using only the Python standard library."""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import itertools
+import math
+from pathlib import Path
+
+ASSETS = ("BTCUSDT", "ETHUSDT")
+HORIZONS = (1, 60)
+DIMS = ("symbol", "h", "style", "rule", "direction", "delay", "amount")
+COUNTS = {
+    "execution": 560,
+    "fees": 5120,
+    "deciles": 40,
+    "forecast-daily": 124,
+    "regimes": 12,
+    "paired": 44,
+    "latency": 480,
+    "clock": 6,
+    "support": 12,
+    "partial": 16,
+    "uncertainty": 192,
+    "calibration": 8,
+    "tails": 4,
+    "scale": 25,
+    "stale": 16,
+    "rotations": 248,
+    "phase-scores": 28,
+    "phase-execution": 14,
+}
+
+
+def require(condition, context):
+    if not condition:
+        raise ValueError(f"Summary invariant failed for {context}")
+
+
+def equal(a, b, context):
+    require(
+        a is not None
+        and b is not None
+        and math.isclose(a, b, abs_tol=1e-10, rel_tol=1e-10),
+        context,
+    )
+
+
+def parse(value):
+    if value == "":
+        return None
+    if value is None:
+        raise ValueError("Missing CSV field")
+    try:
+        number = float(value)
+    except ValueError:
+        return value
+    require(math.isfinite(number), "finite number")
+    return number
+
+
+def read(root, name):
+    with (root / f"{name}.csv").open(encoding="utf8", newline="") as f:
+        reader = csv.DictReader(f)
+        names = reader.fieldnames
+        require(names and len(set(names)) == len(names), name)
+        result = []
+        for r in reader:
+            require(None not in r, name)
+            result.append({k: parse(v) for k, v in r.items()})
+    require(len(result) == COUNTS[name], name)
+    return result
+
+
+def index(rows, *keys):
+    grouped = {tuple(r[k] for k in keys): r for r in rows}
+    require(len(grouped) == len(rows), f"unique {keys}")
+    return grouped
+
+
+def anchor(paths, symbol, h, rule="fixed", delay=200):
+    return paths[
+        symbol,
+        h,
+        "taker" if rule == "fixed" else "maker",
+        rule,
+        "symmetric",
+        delay,
+        10000,
+    ]
+
+
+def primary(t):
+    paths = index(t["execution"], *DIMS)
+    fees = index(t["fees"], *DIMS, "entry_fee_bps", "exit_fee_bps")
+    unpriced = 0
+    for key, row in paths.items():
+        style = key[2]
+        variants = (
+            [(k, k) for k in (0, 2, 5, 10)]
+            if style == "taker"
+            else list(itertools.product((-1, 0, 1, 2), (0, 2, 5, 10)))
+        )
+        open_path = row["status"] == "unresolved"
+        if open_path:
+            require(key[0] == "ETHUSDT" and style == "maker" and key[-1] == 200000, key)
+            require(row["net_bps"] is None and row["gross_bps"] is None, key)
+            unpriced += 1
+        else:
+            require(
+                row["status"] == "ok"
+                and row["attempts"] >= row["accepted"] >= row["filled"] > 0,
+                key,
+            )
+            equal(row["filled"] / row["accepted"], row["fill_rate"], key)
+            equal(row["filled"] / row["attempts"], row["taken_rate"], key)
+            equal(
+                row["filled"],
+                row["on_time_n"] + row["depth_exit"] + row["gap_exit"],
+                key,
+            )
+            equal(
+                row["gross_bps"] / row["turnover_multiple"],
+                row["breakeven_equal_bps"],
+                key,
+            )
+            steps = (
+                "decision_bps",
+                "latency_change_bps",
+                "timing_change_bps",
+                "touch_change_bps",
+                "depth_change_bps",
+                "fees_change_bps",
+            )
+            equal(math.fsum(row[k] for k in steps), row["net_bps"], key)
+            baseline = fees[(*key, row["entry_fee_bps"], row["exit_fee_bps"])]
+            equal(row["net_bps"], baseline["net_bps"], key)
+        for entry, exit_fee in variants:
+            case = fees[(*key, entry, exit_fee)]
+            require(
+                case["status"] == row["status"] and case["filled"] == row["filled"], key
+            )
+            if open_path:
+                require(
+                    all(
+                        v is None
+                        for k, v in case.items()
+                        if k.endswith("_bps") and "fee" not in k
+                    ),
+                    key,
+                )
+            else:
+                net = (
+                    row["gross_bps"] - entry - exit_fee * (row["turnover_multiple"] - 1)
+                )
+                equal(net, case["net_bps"], key)
+                equal(net * row["taken_rate"], case["per_attempt_bps"], key)
+                equal(net * row["fill_rate"], case["per_accepted_bps"], key)
+    require(unpriced == 30, "unpriced paths")
+    return paths
+
+
+def forecast_tables(t, paths):
+    stats = {}
+    daily = index(t["forecast-daily"], "symbol", "h", "day")
+    bins = index(t["deciles"], "symbol", "h", "decile")
+    for s, h in itertools.product(ASSETS, HORIZONS):
+        group = [daily[s, h, f"2025-08-{i:02d}"] for i in range(1, 32)]
+        n = sum(v["n"] for v in group)
+        equal(n, sum(bins[s, h, i]["n"] for i in range(1, 11)), (s, h))
+        for v in group:
+            equal(1 - v["sse"] / v["zero_sse"], v["r2"], v["day"])
+        stats[s, h] = {
+            "n": n,
+            "r2": 1 - sum(v["sse"] for v in group) / sum(v["zero_sse"] for v in group),
+            "mean_daily_ic": sum(v["ic"] for v in group) / len(group),
+        }
+    for (rule, h, metric), r in index(t["paired"], "rule", "h", "metric").items():
+        left, right = [
+            (stats[s, h] if rule == "forecast" else anchor(paths, s, h, rule))[metric]
+            for s in ASSETS
+        ]
+        equal(right - left, r["eth_minus_btc"], (rule, h, metric))
+    regimes = index(t["regimes"], "symbol", "field", "bucket")
+    for s, k in itertools.product(ASSETS, ("vol", "spread")):
+        base = anchor(paths, s, 1)
+        rows = [regimes[s, k, b] for b in ("low", "middle", "high")]
+        equal(sum(r["n"] for r in rows), base["filled"], k)
+        for name in ("net_bps", "gross_bps", "depth_change_bps", "latency_change_bps"):
+            equal(sum(r["n"] * r[name] for r in rows) / base["filled"], base[name], k)
+    return stats
+
+
+def trading(t, paths):
+    times = index(t["latency"], "symbol", "phase", "clock", "delay_ms")
+    clock = index(t["clock"], "symbol", "phase")
+    for (s, p, mode, delay), case in times.items():
+        base = times[s, p, "asof", 200]
+        equal(case["triggers"], clock[s, p]["triggers"], "clock count")
+        require(case["paired"] <= min(case["fills"], base["fills"]), "pairs")
+        require(0 <= case["same_book_share"] <= 1, "book share")
+        equal(
+            case["net_bps"] - base["net_bps"],
+            case["paired_delta_bps"] + case["composition_bps"],
+            "matched",
+        )
+        if p == "all":
+            parts = [times[s, q, mode, delay] for q in ("before", "after")]
+            for name in ("triggers", "attempts", "fills", "paired", "common"):
+                equal(case[name], sum(v[name] for v in parts), name)
+            for name in ("gross_bps", "net_bps", "same_book_share"):
+                equal(
+                    case[name],
+                    sum(v[name] * v["fills"] for v in parts) / case["fills"],
+                    name,
+                )
+            if mode == "asof" and delay in (0, 200, 500, 1000, 5000):
+                for name in ("triggers", "attempts", "net_bps", "gross_bps"):
+                    equal(case[name], anchor(paths, s, 1, delay=delay)[name], name)
+    for (s, h, rule), x in index(t["support"], "symbol", "h", "rule").items():
+        original = anchor(paths, s, h, rule)
+        equal(x["fills"], original["filled"], rule)
+        equal(x["fills"], x["none"] + x["partial"] + x["full"], rule)
+        equal(
+            x["fills"],
+            x["both"] + x["quote_only"] + x["prints_only"] + x["rpi_only"],
+            rule,
+        )
+        equal(x["full"] / x["fills"], x["full_rate"], rule)
+        equal(
+            (x["none_gross"] + x["partial_gross"] + x["full_gross"]) / x["fills"],
+            original["gross_bps"],
+            rule,
+        )
+        require(
+            x["trim100_full"]
+            <= x["trim25_full"]
+            <= x["full"]
+            <= x["full_all"]
+            <= x["fills"],
+            rule,
+        )
+    for key, r in index(t["partial"], "symbol", "h", "volume").items():
+        require(0 < r["full"] <= r["size"] <= r["fills"] <= r["attempts"], key)
+        equal(r["long_size"] + r["short_size"], r["size"], key)
+        equal(r["net"] / r["size"], r["net_bps"], key)
+        equal(r["net"] / r["attempts"], r["per_attempt_bps"], key)
+        equal(r["size"] / r["attempts"], r["mean_fraction"], key)
+
+
+def inference(t, paths, stats):
+    scores = index(t["calibration"], "symbol", "h", "group")
+    u = index(t["uncertainty"], "symbol", "h", "metric", "block_days")
+    for (s, h, g), r in scores.items():
+        equal(r["energy_ratio"] * (2 * r["slope"] - 1), r["r2"], "scale identity")
+        equal(
+            (r["forecast_rms_bps"] / r["outcome_rms_bps"]) ** 2,
+            r["energy_ratio"],
+            "rms",
+        )
+        equal(
+            r["n"],
+            stats[s, h]["n"] if g == "all" else anchor(paths, s, h)["triggers"],
+            g,
+        )
+    for (s, h, metric, block), r in u.items():
+        if s == "ETH_minus_BTC":
+            left, right = [u[a, h, metric, block]["estimate"] for a in ASSETS]
+            ref = right - left
+        elif metric in ("r2", "mean_ic"):
+            ref = stats[s, h]["r2" if metric == "r2" else "mean_daily_ic"]
+        elif metric in ("slope", "trigger_slope"):
+            ref = scores[s, h, "all" if metric == "slope" else "trigger"]["slope"]
+        else:
+            ref = anchor(paths, s, h)[metric]
+        equal(ref, r["estimate"], metric)
+        require(r["lo"] <= r["hi"] and r["omit_low"] <= r["omit_high"], metric)
+    for (s, h), r in index(t["tails"], "symbol", "h").items():
+        base = anchor(paths, s, h)
+        equal(r["fills"], base["filled"], s)
+        equal(r["delayed"], base["depth_exit"] + base["gap_exit"], s)
+        equal(r["net_bps"], base["net_bps"], s)
+        require(
+            r["worst_1pct_bps"]
+            <= r["q01_bps"]
+            <= r["q50_bps"]
+            <= r["q99_bps"]
+            <= r["best_1pct_bps"],
+            s,
+        )
+    for name, keys, default in (
+        ("stale", ("symbol", "h", "stale_s"), 0),
+        ("scale", ("symbol", "h", "group", "method"), "frozen"),
+    ):
+        items = index(t[name], *keys)
+        for key, v in items.items():
+            base = items[(*key[:-1], default)]
+            equal(v["n"], base["n"], key)
+            for m in ("r2", "ic"):
+                equal(v[m] - base[m], v["delta_" + m], key)
+    rotations = index(t["rotations"], "symbol", "h", "rotation_days", "mode")
+    for s, h in itertools.product(ASSETS, HORIZONS):
+        for m in ("r2", "ic"):
+            equal(rotations[s, h, 0, "whole"][m], rotations[s, h, 0, "sign_only"][m], m)
+        for k, mode in itertools.product(range(31), ("whole", "sign_only")):
+            equal(rotations[s, h, k, mode]["n"], rotations[s, h, 0, "whole"]["n"], s)
+
+
+def phases(t, paths, stats):
+    offsets = (0, 50, 100, 150, 200, 500, 750)
+    scores = index(t["phase-scores"], "symbol", "h", "earlier_ms")
+    orders = index(t["phase-execution"], "symbol", "earlier_ms")
+    for s, h, o in itertools.product(ASSETS, HORIZONS, offsets):
+        base = scores[s, h, 0]
+        z = scores[s, h, o]
+        require(0 < z["rows"] == base["rows"] <= stats[s, h]["n"], "common slots")
+        equal(z["same"] / base["triggers"], z["same_of_baseline"], "retention")
+        union = z["triggers"] + base["triggers"] - z["same"] - z["opposite"]
+        equal(z["same"] / union, z["same_of_union"], "intersection")
+        equal(z["weighted_r2"] - z["r2"], z["change_to_weighted"], "target")
+        equal(z["r2"] - base["r2"], z["delta_r2"], "phase score")
+        if h == 1:
+            r = orders[s, o]
+            original = anchor(paths, s, 1)
+            require(
+                r["rows"] >= z["rows"] and r["triggers"] >= z["triggers"],
+                "own calendar",
+            )
+            require(r["triggers"] >= r["attempts"] >= r["fills"] > 0, "participation")
+            equal(r["net_bps"] - original["net_bps"], r["delta_net_bps"], "phase net")
+            if o == 0:
+                for k in ("gross_bps", "net_bps", "attempts", "triggers"):
+                    equal(r[k], original[k], k)
+                equal(r["fills"], original["filled"], "fills")
+
+
+def check(root):
+    t = {name: read(root, name) for name in COUNTS}
+    paths = primary(t)
+    stats = forecast_tables(t, paths)
+    trading(t, paths)
+    inference(t, paths, stats)
+    phases(t, paths, stats)
+    return sum(len(rows) for rows in t.values())
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=Path("report/results"))
+    rows = check(parser.parse_args().root)
+    print(
+        f"Reconciled {len(COUNTS)} aggregate tables ({rows:,} rows). No raw replay performed."
+    )

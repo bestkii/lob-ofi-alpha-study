@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
+<title>订单簿研究补充实验 · BTC 与 ETH</title>
+<style>
+:root{--paper:#f1f4f5;--ink:#102f40;--muted:#475f6d;--line:#d5dfe4;--teal:#006658;--blue:#235f9b;--rust:#994312;--wash:#dff2ec;--red:#8f361f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main,header>div,.navwrap{margin:auto;width:min(1160px,94%)}
+header{background:#102e40;color:white;padding:25px 0 28px}
+.tag{letter-spacing:.12em;color:#90dbcb;font-weight:600;font-size:13px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(23px,3vw,34px);line-height:1.35;margin:8px 0 10px}
+h2{font-size:22px;line-height:1.45;margin:5px 0}
+h3{font-size:17px;margin-bottom:8px}
+header p{max-width:850px;color:#cee0ec}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+nav{position:sticky;top:0;z-index:2;background:#fff;border-bottom:1px solid var(--line)}
+.navwrap,.controls,.modes{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.navwrap{padding:9px 0;justify-content:space-between}
+button,select{font:inherit;border:1px solid #bacbd5;background:white;color:var(--ink);border-radius:7px;padding:6px 12px;cursor:pointer;min-height:38px}
+button:hover,select:hover{background:var(--paper)}
+button[aria-pressed="true"]{background:var(--teal);color:white;border-color:var(--teal);font-weight:600}
+.modes button[aria-pressed="true"]{background:#12364e;border-color:#12364e}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ce7600;outline-offset:3px}
+.controls{margin-top:16px;gap:14px}
+.controls label{display:flex;align-items:center;gap:8px;font-size:14px}
+main{padding:17px 0 32px}
+.cards,.grid{display:grid;gap:14px;align-items:stretch;margin:14px 0}
+.cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.panel,.card{min-width:0;background:white;border:1px solid var(--line);padding:18px 20px;border-radius:12px}
+.card{padding:14px 18px}
+.card>span,small,.small,footer{font-size:13px;color:var(--muted)}
+.card strong{display:block;font-size:clamp(22px,2vw,29px);line-height:1.5;color:var(--teal)}
+.card.loss strong{color:var(--red)}
+.card small{display:block}
+.caption{color:var(--muted);font-size:14px}
+.notice{background:#e2f0ed;padding:12px 15px;border-left:4px solid var(--teal);margin:14px 0}
+.notice strong{color:var(--teal)}
+.twrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{border-bottom:1px solid #e0e7eb;text-align:right;padding:9px 8px;white-space:nowrap}
+th{font-size:13px;background:#eff4f6;color:#324f5e;font-weight:600}
+th:first-child,td:first-child{text-align:left}
+tr.picked{font-weight:bold;background:#e4f3f0}
+tr:last-child td{border-bottom:0}
+svg{display:block;width:100%;height:auto;overflow:visible}
+svg text{font-size:13px;font-family:inherit;fill:var(--muted)}
+svg .focus{font-weight:bold;fill:var(--ink)}
+.chart{padding:10px 0 0}
+.chart text{font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 15px;font-size:13px;align-items:center}
+.legend b{color:var(--teal)}
+.legend em{font-style:normal;color:var(--blue)}
+.kicker{color:var(--teal);font-size:13px;letter-spacing:.05em;font-weight:600}
+.ranger{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}
+input[type=range]{accent-color:var(--teal);flex:1;min-width:135px;cursor:pointer}
+output{font-size:19px;font-weight:700;min-width:80px}
+.item{display:flex;justify-content:space-between;gap:15px;align-items:baseline;border-bottom:1px solid var(--line);padding:9px 0}
+.item b{white-space:nowrap}
+.sharebar{display:flex;overflow:hidden;border-radius:7px;margin:20px 0 14px;height:50px}
+.sharebar span{display:grid;place-items:center;color:white;font-size:13px;font-weight:600}
+.sharebar span:nth-child(1){background:#526a76}
+.sharebar span:nth-child(2){background:repeating-linear-gradient(135deg,#2c5c8e 0 5px,#3a699d 5px 10px)}
+.sharebar span:nth-child(3){background:#006658}
+footer{padding-top:15px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.cards{gap:8px}.card{padding:12px}.modes button{padding:6px 8px}.panel{padding:15px}}
+@media(max-width:680px){body{font-size:14px}header{padding:17px 0}.navwrap{padding:7px 0;gap:6px}.modes{width:100%;flex-wrap:nowrap;overflow-x:auto}.modes button{white-space:nowrap;flex:1;font-size:13px}.cards{grid-template-columns:1fr}.card{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center}.card small{grid-column:1/-1}.card strong{font-size:21px}.panel{padding:13px}h2{font-size:19px}h3{font-size:16px}.controls{gap:7px}button,select{padding:5px 9px;min-height:36px}.navwrap{justify-content:flex-start}.twrap:after{content:"如有隐藏列，可左右滑动表格";display:block;color:var(--muted);font-size:12px;margin-top:5px}.chart svg{min-width:425px}.chart{overflow-x:auto}.sharebar span{font-size:11px}th,td{padding:8px 6px;font-size:13px}}
+@media print{nav,.controls,.ranger{display:none}body{background:white}header{color:var(--ink);background:white;padding:6px 0}header p,.tag{color:var(--ink)}.panel,.card{break-inside:avoid}main{padding-top:0}}
+</style>
+</head>
+<body>
+<header><div><div class="top"><span class="tag">BYBIT 现货 · 2025 年 8 月</span><span>冻结模型后的补充实验</span></div>
+<h1>预测有用，交易为何亏损？</h1>
+<p>从报价到达、可成交数量和交易成本，逐项查验短周期信号。全部结果来自历史回放，8 月样本已用于原始评估和本次诊断。</p></div></header>
+<nav aria-label="研究视图"><div class="navwrap"><div class="modes" id="tabs"></div><div class="modes" id="coins" aria-label="选择资产"></div></div></nav>
+<main>
+<section id="intro"></section>
+<div id="controls" class="controls"></div>
+<div id="content"></div>
+<footer><span>1 个基点（bp）= 0.01%。R² 相对零收益基准计算。区间以 UTC 日为单位抽样。</span><span>静态离线文件 · 无外部请求 · 无实盘下单</span></footer>
+</main>
+<script>
+"use strict";
+const data=/*DATASET*/;
+const el=id=>document.getElementById(id);
+const headings=["延迟","挂单","风险","校准","采样"];
+const S={asset:"BTC",tab:0,phase:"all",clock:"asof",delay:0,h:1,block:3,trim:"non_rpi",offset:0};
+const n=(v,d=3)=>v==null?"—":(Math.abs(v)<.5*10**(-d)?0:v).toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−");
+const num=v=>n(v,0),pct=(v,d=2)=>n(v*100,d)+"%",sign=(v,d=3)=>(v>=.5*10**(-d)?"+":"")+n(v,d);
+const interval=(a,b,f=n)=>f(a)+" 至 "+f(b);
+const group=(name,opts={})=>data[name].filter(r=>r.symbol===S.asset+"USDT"&&Object.keys(opts).every(k=>r[k]===opts[k]));
+function find(name,opts={}){const g=group(name,opts);if(g.length!==1)throw Error(name+" row count "+g.length);return g[0]}
+const card=(label,val,note,loss=false)=>'<div class="card '+(loss?"loss":"")+'"><span>'+label+"</span><strong>"+val+"</strong><small>"+note+"</small></div>";
+const cards=(...items)=>'<div class="cards">'+items.join("")+"</div>";
+const panel=(title,body)=>'<div class="panel"><h3>'+title+"</h3>"+body+"</div>";
+const grid=(a,b)=>'<div class="grid">'+a+b+"</div>";
+const tip=txt=>'<p class="notice">'+txt+'</p>';
+const item=(k,v)=>'<div class="item"><span>'+k+"</span><b>"+v+"</b></div>";
+const caption=t=>'<p class="caption">'+t+"</p>";
+const table=(cols,rows,index=-1)=>'<div class="twrap"><table><thead><tr>'+cols.map(t=>"<th>"+t+"</th>").join("")+"</tr></thead><tbody>"+rows.map((r,i)=>'<tr class="'+(i===index?"picked":"")+'">'+r.map(t=>"<td>"+t+"</td>").join("")+"</tr>").join("")+"</tbody></table></div>";
+function select(k,title,opts){return '<label>'+title+'<select id="'+k+'">'+opts.map(([value,text])=>'<option value="'+value+'"'+(value===S[k]?" selected":"")+'>'+text+'</option>').join("")+'</select></label>'}
+const horizon=()=>select("h","预测期",[[1,"1 秒"],[60,"60 秒"]]);
+function intro(label,headline,text,controls){
+  el("intro").innerHTML='<div class="kicker">'+S.asset+' / USDT　·　'+label+'</div><h2>'+headline+'</h2>'+caption(text);
+  el("controls").innerHTML=controls;
+  el("controls").querySelectorAll("select").forEach(q=>q.onchange=()=>{S[q.id]=typeof S[q.id]==="number"?Number(q.value):q.value;render();el(q.id).focus({preventScroll:true})});
+}
+function lines(rows,selected){
+ const xmax=selected<=200?200:(selected<=1000?1000:5000);
+ const xs=rows.filter(r=>r.x<=xmax);
+ const values=xs.flatMap(r=>[r.all,r.pair]);
+ const low=Math.floor(Math.min(...values,0)*50)/50,high=Math.max(.02,Math.ceil(Math.max(...values)*50)/50);
+ const x=v=>62+530*v/xmax,y=v=>33+177*(high-v)/(high-low);
+ let svg='<svg viewBox="0 0 625 252" aria-label="收益变化对延迟的折线图，横轴毫秒，纵轴基点" role="img">';
+ svg+='<text x="7" y="15">差值（bp）</text><text x="590" y="15" text-anchor="end">延迟 0–'+num(xmax)+' ms</text>';
+ for(let i=0;i<=4;i++){
+  let v=low+i*(high-low)/4;
+  svg+='<path d="M62 '+y(v)+'h530" stroke="#dce4e6"/><text x="54" y="'+(y(v)+4)+'" text-anchor="end">'+n(v,3)+'</text>';
+ }
+ svg+='<path d="M62 '+y(0)+'h530" stroke="#778b95" stroke-width="1.5"/>';
+ for(let v=0;v<=xmax;v+=xmax/5)svg+='<text x="'+x(v)+'" y="234" text-anchor="middle">'+num(v)+'</text>';
+ for(let [key,color,dash] of [["all","#006658","none"],["pair","#235f9b","6 4"]]){
+  let points=xs.map(r=>x(r.x)+","+y(r[key])).join(" ");
+  svg+='<polyline points="'+points+'" stroke="'+color+'" fill="none" stroke-width="2.7" stroke-dasharray="'+dash+'"/>';
+ }
+ let hit=xs.find(r=>r.x===selected);
+ svg+='<path d="M'+x(selected)+' 29V213" stroke="#a64a1a" stroke-dasharray="2 3"/><circle r="5.5" cx="'+x(selected)+'" cy="'+y(hit.all)+'" fill="#006658" stroke="white" stroke-width="1.5"/><rect x="'+(x(selected)-3.5)+'" y="'+(y(hit.pair)-3.5)+'" width="7" height="7" fill="#235f9b" stroke="white"/>';
+ return '<div class="chart">'+svg+'</svg></div><div class="legend"><b>● 实线　全部可成交样本</b><em>■ 虚线　相同信号配对</em></div>';
+}
+function latency(){
+ const assets=group("latency",{phase:S.phase,clock:S.clock}).sort((a,b)=>a.delay_ms-b.delay_ms);
+ const base=find("latency",{phase:S.phase,clock:"asof",delay_ms:200});
+ const dates=["before","after"].map(p=>find("clock",{phase:p}));
+ const r=assets.find(a=>a.delay_ms===S.delay);
+ const delays=assets.map(a=>a.delay_ms);
+ intro("01　主动成交 · 1 秒","减少延迟，能挽回多少收益？","每单 10,000 USDT，双边各收 2 bp。与同一时段、延迟 200 ms、使用已发布报价的基准比较。正差值表示相对改善。",select("phase","样本",[['all','全月'],['before','8 月 12 日间断前'],['after','间断后']])+select("clock","报价取法",[['asof','当时已发布'],['next','等下一次发布']])+select("delay","延迟",delays.map(d=>[d,num(d)+" ms"])));
+ const lineData=assets.map(a=>({x:a.delay_ms,all:a.net_bps-base.net_bps,pair:a.paired_delta_bps}));
+ const chart=lines(lineData,S.delay);
+ const ci=r.paired_lo==null?"分段仅作描述":"配对差 95% 区间为 "+interval(r.paired_lo,r.paired_hi)+" bp";
+ const all=r.net_bps-base.net_bps;
+ el("content").innerHTML=cards(card("每笔净收益",sign(r.net_bps)+" bp","基准 "+n(base.net_bps)+" bp · 已完成 "+num(r.fills)+" 笔",r.net_bps<0),card("相同信号的平均差值",sign(r.paired_delta_bps)+" bp",num(r.paired)+" 对共同成交"),card("样本变化贡献",sign(r.composition_bps)+" bp","合计变化 "+sign(all)+" bp"))
+ +grid(panel("不同延迟下的净收益变化",chart+'<div class="ranger"><label for="slide">延迟档位</label><input type="range" min="0" max="'+(delays.length-1)+'" step="1" value="'+delays.indexOf(S.delay)+'" id="slide"><output id="reading">'+num(S.delay)+' ms</output></div>'+caption(ci+"。拖动滑块或用方向键逐档切换。横轴会随所选延迟调整。")),
+ panel("订单到达时，报价更新了吗？",item("仍是决策时的报价",pct(r.same_book_share,3))+item("等待下次发布的平均时长",n(r.postponed_ms,1)+" ms")+item("平均持有时间",n(r.duration_ms,1)+" ms")+item("间断前到下次发布的中位数",num(dates[0].wait_p50_ms)+" ms")+item("间断后的中位数",num(dates[1].wait_p50_ms)+" ms")+tip("8 月 12 日前后，下一次报价的等待时间发生变化。同样的模拟延迟，可能跨过不同数量的订单簿更新。")))
+ +caption("配对只保留两种情景都能完成的信号，事前无法知道哪些信号会留下。按下一次发布估价时，进出场分别等到计划时刻之后的第一份报价，入场最晚等到计划平仓时刻。");
+ const slider=el("slide");
+ slider.oninput=()=>{el("reading").textContent=num(delays[Number(slider.value)])+" ms"};
+ slider.onchange=()=>{S.delay=delays[Number(slider.value)];latency();el("slide").focus({preventScroll:true})};
+}
+function passive(){
+ const r=find("support",{h:S.h,rule:"quote"}), p=find("partial",{h:S.h,volume:S.trim});
+ intro("02　被动挂单","穿过挂单价，够不够成交整单？","原始报价穿价情景按整单成交。用挂单后至到期时的反向主动成交，回查严格穿过挂单价的数量。每单 10,000 USDT。",horizon()+select("trim","部分成交假设",[["non_rpi","不含 RPI"],["all","含所有公开成交"],["trim25","两端各去 25 ms"],["trim100","两端各去 100 ms"]]));
+ const labels=["无穿价量","部分覆盖","全额覆盖"], keys=["none","partial","full"];
+ const bars='<div class="sharebar">'+keys.map((k,i)=>'<span style="width:'+r[k]*100/r.fills+'%">'+(r[k]/r.fills>.09?pct(r[k]/r.fills,1):"")+'</span>').join("")+'</div>';
+ el("content").innerHTML=cards(card("原模拟成交",num(r.fills)+" 笔",num(r.attempts)+" 次挂单尝试"),card("穿价量足额占比",pct(r.full_rate),"95% 区间 "+interval(r.full_rate_lo,r.full_rate_hi,v=>pct(v,1))),card("足额组毛收益",sign(r.full_gross_bps)+" bp","按原模拟每笔计算",r.full_gross_bps<0))
+ +grid(panel("原成交样本的数量核查",caption("固定口径，排除 RPI。仅累计反向主动、价格严格更差的公开成交量。")+bars+table(["穿价量","笔数","占原成交","原毛收益 / bp"],keys.map((k,i)=>[labels[i],num(r[k]),pct(r[k]/r.fills),n(r[k+"_gross_bps"])]))+tip("去掉窗口两端各 100 ms 后，足额数量从 "+num(r.full)+" 笔降至 "+num(r.trim100_full)+" 笔。")),
+ panel("按穿价量重跑部分成交",item("尝试挂单",num(p.attempts)+" 笔")+item("至少部分成交",num(p.fills)+" 笔")+item("足额成交",num(p.full)+" 笔")+item("已成交金额 / 挂单金额",pct(p.mean_fraction))+item("按成交金额计净收益",n(p.net_bps)+" bp")+item("按尝试金额计净收益",n(p.per_attempt_bps)+" bp")+caption("入场费用为零，主动退出 2 bp。切换上方假设仅改变本组结果。")))
+ +caption("部分成交回放从全部原信号重新开始。可分配量取穿价量和挂单量中较小的一项，按挂单价记账，未成交部分到期撤销。公开成交记录无法还原排队位置，RPI 指零售价格改进类成交。");
+}
+function risk(){
+ const r=find("tails",{h:S.h});
+ const u=k=>find("uncertainty",{h:S.h,block_days:S.block,metric:k});
+ const b=u("r2"),c=u("net_bps");
+ intro("03　交易风险","少数异常日能解释整个月的亏损吗？","每次按连续 UTC 日抽样，凑满 31 天并重新计算比率，重复 10,000 次。下方同时显示逐日剔除和对极端收益截尾的敏感性。",horizon()+select("block","每个区块",[1,3,5,7].map(k=>[k,k+" 天"])));
+ const fmt=v=>pct(v,2);
+ const bounds=(z,fn)=>interval(z.lo,z.hi,fn);
+ const rows=[["r2","预测 R²",fmt],["gross_bps","毛收益 / bp",n],["net_bps","净收益 / bp",n],["taken_rate","成交 / 尝试",fmt]].map(([k,t,f])=>{const z=u(k);return [t,f(z.estimate),bounds(z,f),interval(z.omit_low,z.omit_high,f),z.most_influential.slice(5)]});
+ el("content").innerHTML=cards(card("预测 R²",fmt(b.estimate),"95% 区间 "+bounds(b,fmt)),card("净收益 / 每笔",n(c.estimate)+" bp","95% 区间 "+bounds(c,n),true),card("最差 1% 平均净收益",n(r.worst_1pct_bps)+" bp","盈利交易占比 "+pct(r.net_win_rate),true))
+ +panel("改变区块长度和逐日剔除的结果",table(["指标","全月","95% 区间","逐日剔除范围","影响最大日"],rows)+caption("影响最大日是剔除后估计值变动最大的一天。日期采用 UTC 月-日。收益按完成的交易笔数加权。"))
+ +grid(panel("延迟平仓与尾部损失",table(["样本","笔数","延迟平仓","延迟占比"],[["全部成交",num(r.fills),num(r.delayed),pct(r.delayed/r.fills)],["最差 1%",num(r.worst_count),num(r.worst_delayed),pct(r.delay_share_in_worst)]])+tip("最差 1% 中延迟平仓占比约为总体的 "+n(r.delay_share_in_worst*r.fills/r.delayed,1)+" 倍。流动性不足和价格不利变动可能同时发生，不能据此将损失全部归因于等待。")),
+ panel("每笔净收益（bp）",item("按计划平仓",n(r.on_schedule_net_bps))+item("延迟平仓",n(r.delayed_net_bps))+item("最差 1% 平均",n(r.worst_1pct_bps))+item("两端各缩尾 1% 后的整体均值",n(r.winsor_net_bps))+caption("缩尾将两个极端各 1% 的数值压到相应分位点。尾部均值按精确 1% 权重，笔数向上取整。")));
+}
+function calibration(){
+ const r=find("calibration",{group:"all",h:S.h}), hit=find("calibration",{group:"trigger",h:S.h});
+ intro("04　预测尺度","模型对价格变动幅度估得准吗？","按之前七个完整交易日的预测和实际收益估算一个倍数，只用于次日。8 月 8–31 日的对比沿用原信号分组，未改动交易规则。",horizon());
+ const scores=group("scale",{h:S.h,group:"all"});
+ const names={frozen:"冻结预测",previous_btc:"按 BTC 历史调整",previous_asset:"按 ETH 历史调整"};
+ const p=scores[scores.length-1];
+ const stale=group("stale",{h:S.h});
+ const rotations=group("rotations",{h:S.h}).filter(a=>a.rotation_days>0);
+ el("content").innerHTML=cards(card("全月校准斜率",n(r.slope),"接近 1 表示预测幅度与实现值相称"),card("全月触发组斜率",n(hit.slope),"原阈值触发 "+num(hit.n)+" 次"),card("同资产调整后 R² 变化",sign(p.delta_r2*100)+" 个百分点","相对同期间冻结预测，8 月 8–31 日",p.delta_r2<0))
+ +panel("共同样本上的幅度调整",table(["调整方式","样本量","R²","变化 / 百分点","变化的 95% 区间 / 百分点","日均 IC"],scores.map(z=>[names[z.method],num(z.n),pct(z.r2,3),sign(z.delta_r2*100),interval(z.delta_r2_lo*100,z.delta_r2_hi*100),n(z.ic)]))+tip("每天用同一个正倍数调整，日内相关性（IC）保持不变。"+(S.asset==="ETH"?"使用 ETH 历史标签的结果须与跨资产零样本评估分开看。":"BTC 的同资产调整只使用已结束的历史日期。")))
+ +grid(panel("错开信号时间",table(["预测产生于","样本量","R²","日均 IC"],stale.map(z=>[z.stale_s?z.stale_s+" 秒前":"当前",num(z.n),pct(z.r2,3),n(z.ic,4)]))+caption("固定当前预测目标，换用更早产生的信号。只保留每个滞后时刻都存在的样本。")),
+ panel("跨日错位对照",item("错配组数",num(rotations.length))+item("错配后最高 R²",pct(Math.max(...rotations.map(a=>a.r2)),3))+item("错配后最高日均 IC",n(Math.max(...rotations.map(a=>a.ic)),4))+caption("同一 UTC 时刻跨日轮换预测值，或只轮换方向。错配用到了其他日的观测，仅用于对照。")))
+ +caption("斜率等于预测与实际收益的乘积之和，除以预测平方和。它低于 0.5 时，相对零收益预测的 R² 将为负。");
+}
+function phase(){
+ const z=group("phase-scores",{h:S.h});
+ const r=z.find(v=>v.earlier_ms===S.offset),baseline=z[0];
+ const path=group("phase-execution");
+ intro("05　采样敏感性","同一个模型，提前取样会怎样？","按更早的时间重建每秒十档订单簿、订单流、特征和未来收益。每 5 秒决策一次，模型和阈值不变。预测比较使用七种时点都有效的对应位置。",horizon()+select("offset","提前采样",z.map(v=>[v.earlier_ms,v.earlier_ms+" ms"])));
+ const rows=z.map(v=>[num(v.earlier_ms),n(v.age_ms,1),pct(v.r2,3),pct(v.weighted_r2,3),pct(v.same_of_baseline,1),n(v.forecast_corr)]);
+ const order=path.find(a=>a.earlier_ms===S.offset);
+ el("content").innerHTML=cards(card("中间价目标 R²",pct(r.r2,3),"原采样时点 "+pct(baseline.r2,3)),card("相对原时点的变化",sign(r.delta_r2*100)+" 个百分点","95% 区间 "+interval(r.delta_r2_lo*100,r.delta_r2_hi*100)),card("同向保留原信号",pct(r.same_of_baseline),"同向 "+num(r.same)+" 次 · 反向 "+num(r.opposite)+" 次"))
+ +panel("共同位置 "+num(r.rows)+" 个",table(["提前 / ms","报价平均年龄 / ms","中间价 R²","加权价格 R²","同向保留","预测相关性"],rows,z.indexOf(r))+caption("加权价格按买一、卖一的对侧挂单量加权。两种收益目标使用相同的冻结预测。预测相关性为与原时点预测的日内相关系数均值。"))
+ +(S.h===1?grid(panel("各时点独立模拟主动成交",table(["提前 / ms","成交笔数","毛收益 / bp","净收益 / bp"],path.map(a=>[num(a.earlier_ms),num(a.fills),n(a.gross_bps),n(a.net_bps)]),path.indexOf(order))),
+ panel("每笔收益变化",item("相对原时点",sign(order.delta_net_bps)+" bp")+item("95% 区间",interval(order.delta_net_bps_lo,order.delta_net_bps_hi)+" bp")+tip("执行回放使用各时点自己的全部有效机会，按日期配对。预测分数的改变和成交样本的改变应分别看。"))):tip("60 秒模型在这里仅对比预测。切换至 1 秒可看各时点的交易结果。"))
+ +caption("这项检查在查看 8 月结果后设计，只用于衡量采样敏感性。比较不同采样时点时，预测起点和终点会一同移动。");
+}
+function buttons(id,options,key){
+ const parent=el(id);
+ parent.innerHTML=options.map(([v,title])=>'<button type="button" aria-pressed="'+(S[key]===v)+'">'+title+'</button>').join("");
+ Array.from(parent.children).forEach((button,i)=>button.onclick=()=>{S[key]=options[i][0];render();parent.children[i].focus({preventScroll:true});window.scrollTo(0,0)});
+}
+function render(){
+ buttons("tabs",headings.map((v,i)=>[i,v]),"tab");
+ buttons("coins",["BTC","ETH"].map(v=>[v,v]),"asset");
+ [latency,passive,risk,calibration,phase][S.tab]();
+}
+render();
+</script>
+</body>
+</html>

@@ -8,6 +8,16 @@ Read the [six-page PDF](report/results/Order-book-study.pdf) or the [Markdown pa
 
 ![BTC aggressive and passive execution, in basis points per completed trade](report/results/execution.png)
 
+## Follow-up experiments
+
+The [clock and volume analysis](report/quote-timing.md) separates delay from sample selection and checks the size of passive fills. The [stability analysis](report/robustness.md) covers forecast calibration, stale inputs and tail losses. The [sampling study](report/sampling-phase.md) moves the full publication grid. All three use the same August tapes after the initial evaluation. Download the [Chinese diagnostic viewer](report/results/diagnostics.html) and open it offline to compare scenarios.
+
+To check the distributed tables using the Python standard library, run the command below from the repository root. It recomputes identities and reconciles values across reports without reading any original quotes, trades or fitted estimators. Replaying the market requires the separate local artifacts described in the reproduction guides.
+
+```powershell
+python -I src/lob_study/reporting/summary_check.py
+```
+
 ## Overview
 
 A 4-week solo quantitative microstructure study investigating:
