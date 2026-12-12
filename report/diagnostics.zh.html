@@ -88,8 +88,8 @@ footer{padding-top:15px;display:flex;justify-content:space-between;gap:12px;flex
 "use strict";
 const data=/*DATASET*/;
 const el=id=>document.getElementById(id);
-const headings=["延迟","挂单","风险","校准","采样"];
-const S={asset:"BTC",tab:0,phase:"all",clock:"asof",delay:0,h:1,block:3,trim:"non_rpi",offset:0};
+const headings=["延迟","挂单","风险","校准","采样","成交","特征"];
+const S={asset:"BTC",tab:0,phase:"all",clock:"asof",delay:0,h:1,block:3,trim:"non_rpi",offset:0,feed:"all",arrival:200};
 const n=(v,d=3)=>v==null?"—":(Math.abs(v)<.5*10**(-d)?0:v).toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d}).replace("-","−");
 const num=v=>n(v,0),pct=(v,d=2)=>n(v*100,d)+"%",sign=(v,d=3)=>(v>=.5*10**(-d)?"+":"")+n(v,d);
 const interval=(a,b,f=n)=>f(a)+" 至 "+f(b);
@@ -201,6 +201,32 @@ function phase(){
  panel("每笔收益变化",item("相对原时点",sign(order.delta_net_bps)+" bp")+item("95% 区间",interval(order.delta_net_bps_lo,order.delta_net_bps_hi)+" bp")+tip("执行回放使用各时点自己的全部有效机会，按日期配对。预测分数的改变和成交样本的改变应分别看。"))):tip("60 秒模型在这里仅对比预测。切换至 1 秒可看各时点的交易结果。"))
  +caption("这项检查在查看 8 月结果后设计，只用于衡量采样敏感性。比较不同采样时点时，预测起点和终点会一同移动。");
 }
+function trades(){
+ const archive=group("trade-clock",{sample:"daily",h:S.h,method:"event",model:S.feed==="all"?"gb4":"gb4_ex"});
+ const b=find("trade-clock",{sample:"daily",h:S.h,method:"book"});
+ const period="august_"+S.asset.toLowerCase();
+ const cross=data.refit.filter(v=>v.sample==="full"&&v.period===period&&v.kind===S.feed&&v.h===S.h);
+ const get=(fit,ev)=>cross.find(x=>x.fit_lag_ms===fit&&x.eval_lag_ms===ev);
+ const fresh=get(0,0),old=get(0,S.arrival),same=get(S.arrival,S.arrival);
+ const ticks=[0,200,1000];
+ intro("06　成交信息","成交记录晚到，模型还能受益吗？","假设每笔成交记录在指定延迟后才可用。订单簿时间保持不变。仅比较预测误差，未把成交特征用于交易。",horizon()+select("feed","成交范围",[["all","全部公开成交"],["non_rpi","排除 RPI"]])+select("arrival","评估时晚到",ticks.map(v=>[v,num(v)+" ms"])));
+ const pp=v=>sign(v*100)+" 个百分点";
+ const matrix=ticks.map(t=>[num(t),...ticks.map(d=>pct(get(t,d).r2,3))]);
+ const contrast=archive.map(t=>[num(t.delay_ms),pct(t.r2,3),sign(t.vs_book_r2*100),interval(t.vs_book_r2_lo*100,t.vs_book_r2_hi*100)]);
+ el("content").innerHTML=cards(card("纯订单簿 R²",pct(b.r2,3),"每组都使用相同的评估时点"),card("零延迟训练 · 当前延迟评估",pct(old.r2,3),"对比纯订单簿 "+pp(old.vs_book_r2),old.vs_book_r2<0),card("按当前延迟重新训练",pct(same.r2,3),"对比纯订单簿 "+pp(same.vs_book_r2),same.vs_book_r2<0))
+ +grid(panel("同样训练轮数下的 R²",caption("行是训练时假设的延迟，列是评估时假设的延迟。高亮行为当前延迟。")+table(["训练 / ms","0 ms","200 ms","1,000 ms"],matrix,ticks.indexOf(S.arrival))+caption("统一用六月 BTC 数据训练。每个 "+S.h+" 秒模型使用 "+(S.h===1?"200":"134")+" 轮，成交数量由整数精确累加。")),
+ panel("拆分两种变化",item("重新训练带来的变化",pp(same.r2-old.r2))+item("匹配延迟与全程零延迟之差",pp(same.r2-fresh.r2))+tip("前者固定评估数据，更换训练样本的成交时钟。后者同时移动训练和评估的成交时钟。公开记录不能证明真实接收时间。")))
+ +panel("保留原先模型，只移动评估时的成交时钟",caption("以下沿用开发期各自选定的轮数和原训练矩阵。上方实验统一了轮数和特征计算精度，两处零延迟结果会略有差异。")+table(["晚到 / ms","R²","相对纯订单簿 / 百分点","95% 区间 / 百分点"],contrast,archive.findIndex(x=>x.delay_ms===S.arrival)));
+}
+function features(){
+ const z=group("nested"),r=z[z.length-1];
+ const names=["价格、波动率、价差","加入买卖一档数量偏斜","再加一档订单流和队列失衡","再加更深九档信息"];
+ intro("07　特征贡献 · 1 秒","是哪些信息在帮助预测？","只用六月 BTC 训练，四组模型都用 200 轮。按固定顺序累加输入，比较相邻两组在同一批决策时点的结果。","");
+ el("content").innerHTML=cards(card("中间价发生变化",pct(r.move_fraction),num(r.moves)+" / "+num(r.n)+" 个时点"),card("仅在有变动时方向正确",pct(r.direction_given_move),"这是事后分组，不能当作交易胜率"),card("日均移动识别 AUC",n(r.movement_auc),"用预测绝对值区分变动和不变"))
+ +panel("逐组加入特征",table(["模型输入","R²","增量 / 百分点","95% 区间 / 百分点","移动识别 AUC"],z.map((x,i)=>[names[i],pct(x.r2,3),sign(x.delta_r2*100),interval(x.delta_r2_lo*100,x.delta_r2_hi*100),n(x.movement_auc)]))+caption("首行相对零预测。第一档数量偏斜与队列失衡只差一个固定倍数。增量取决于加入顺序。"))
+ +grid(panel("按实际变动方向拆分 R²",table(["实际中间价","贡献 / 百分点"],[["上涨",sign(r.up*100)],["下跌",sign(r.down*100)],["不变",sign(r.flat*100)],["合计",sign(r.r2*100)]],3)),
+ panel("如何理解这三个分组",caption("价格没动时，任何非零预测都会增加平方误差。三组都用全样本实际收益的平方和作分母，因此可以相加。")+tip("移动识别 AUC 是每一天随机抽取一个移动时点和一个未移动时点时，前者预测绝对值更大的概率，并列计一半。最后对各日等权平均。")));
+}
 function buttons(id,options,key){
  const parent=el(id);
  parent.innerHTML=options.map(([v,title])=>'<button type="button" aria-pressed="'+(S[key]===v)+'">'+title+'</button>').join("");
@@ -209,7 +235,7 @@ function buttons(id,options,key){
 function render(){
  buttons("tabs",headings.map((v,i)=>[i,v]),"tab");
  buttons("coins",["BTC","ETH"].map(v=>[v,v]),"asset");
- [latency,passive,risk,calibration,phase][S.tab]();
+ [latency,passive,risk,calibration,phase,trades,features][S.tab]();
 }
 render();
 </script>

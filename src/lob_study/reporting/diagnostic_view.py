@@ -22,6 +22,9 @@ TABLES = (
     "rotations",
     "phase-scores",
     "phase-execution",
+    "nested",
+    "trade-clock",
+    "refit",
 )
 TEXT = (
     "symbol",
@@ -34,6 +37,10 @@ TEXT = (
     "group",
     "mode",
     "most_influential",
+    "model",
+    "sample",
+    "kind",
+    "period",
 )
 OMIT = (
     "none_gross",

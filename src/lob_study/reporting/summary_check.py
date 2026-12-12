@@ -30,6 +30,14 @@ COUNTS = {
     "rotations": 248,
     "phase-scores": 28,
     "phase-execution": 14,
+    "trade-clock": 264,
+    "trade-precision": 24,
+    "trade-rpi": 96,
+    "refit": 282,
+    "refit-pairs": 72,
+    "nested": 8,
+    "training-inputs": 8,
+    "training-arithmetic": 9,
 }
 
 
@@ -335,6 +343,79 @@ def phases(t, paths, stats):
                 equal(r["fills"], original["filled"], "fills")
 
 
+def trade_controls(t, stats):
+    specs = ("price_spread_vol", "plus_skew", "plus_l1_flow", "ten_level_control")
+    groups = index(t["nested"], "symbol", "group")
+    for s in ASSETS:
+        prior = 0.0
+        for spec in specs:
+            v = groups[s, spec]
+            equal(v["n"], stats[s, 1]["n"], spec)
+            equal(v["moves"] / v["n"], v["move_fraction"], spec)
+            equal(v["up"] + v["down"] + v["flat"], v["r2"], spec)
+            equal(v["delta_r2"], v["r2"] - prior, spec)
+            require(v["flat"] <= 0 and 0 <= v["movement_auc"] <= 1, spec)
+            prior = v["r2"]
+        equal(prior, stats[s, 1]["r2"], s)
+    curves = index(
+        t["trade-clock"], "symbol", "h", "sample", "model", "method", "delay_ms"
+    )
+    for (s, h, sample, model, method, lag), row in curves.items():
+        base = curves[s, h, sample, "gb_book", "book", 0]
+        equal(base["n"], row["n"], "equal target count")
+        if h in HORIZONS and sample == "daily":
+            equal(base["r2"], stats[s, h]["r2"], "primary book")
+        for k in ("ic", "r2"):
+            equal(row[f"vs_book_{k}"], row[k] - base[k], k)
+            equal(
+                row[f"vs_zero_delay_{k}"],
+                row[k] - curves[s, h, sample, model, method, 0][k],
+                k,
+            )
+    for (s, h, sample, lag), v in index(
+        t["trade-rpi"], "symbol", "h", "sample", "delay_ms"
+    ).items():
+        all_score = curves[s, h, sample, "gb4", "event", lag]
+        excluded = curves[s, h, sample, "gb4_ex", "event", lag]
+        equal(excluded["r2"] - all_score["r2"], v["excluding_minus_all_r2"], "RPI")
+    for (s, model, h), r in index(t["trade-precision"], "symbol", "model", "h").items():
+        equal(curves[s, h, "daily", model, "event", 0]["n"], r["n"], "precision")
+        require(
+            0 <= r["changed"] <= r["n"]
+            and r["mean_abs_prediction_bps"] <= r["max_abs_prediction_bps"],
+            "counts",
+        )
+    fits = index(
+        t["refit"], "period", "h", "kind", "fit_lag_ms", "eval_lag_ms", "sample"
+    )
+    for (period, h, method, a, b, sample), r in fits.items():
+        ref = fits[period, h, "book", 0, 0, sample]
+        equal(ref["n"], r["n"], "refit n")
+        equal(r["r2"] - ref["r2"], r["vs_book_r2"], "refit delta")
+        if period.startswith("august") and sample == "full":
+            symbol = "BTCUSDT" if period == "august_btc" else "ETHUSDT"
+            equal(ref["r2"], stats[symbol, h]["r2"], "refit book")
+    for (period, h, method, lag, sample), v in index(
+        t["refit-pairs"], "period", "h", "kind", "delay_ms", "sample"
+    ).items():
+        fresh = fits[period, h, method, 0, 0, sample]["r2"]
+        mismatched = fits[period, h, method, 0, lag, sample]["r2"]
+        matched = fits[period, h, method, lag, lag, sample]["r2"]
+        equal(matched - mismatched, v["matched_minus_zero_fit"], "retraining")
+        equal(matched - fresh, v["matched_minus_fresh"], "information age")
+        equal(mismatched - fresh, v["zero_fit_minus_fresh"], "fixed estimator")
+    for key, x in index(t["training-inputs"], "feature").items():
+        require(0 <= x["changed_at_zero"] <= x["changed"] <= x["n"], key)
+    arithmetic = index(t["training-arithmetic"], "period", "fit")
+    for (period, fit), v in arithmetic.items():
+        base = arithmetic[period, "archived"]
+        equal(v["r2"] - base["r2"], v["delta_r2"], fit)
+        if fit == "fixed_point":
+            equal(v["r2"], fits[period, 1, "all", 0, 0, "full"]["r2"], fit)
+        if fit == "restore_zero":
+            equal(v["max_abs_bps"], 0, fit)
+
+
 def check(root):
     t = {name: read(root, name) for name in COUNTS}
     paths = primary(t)
@@ -342,6 +423,7 @@ def check(root):
     trading(t, paths)
     inference(t, paths, stats)
     phases(t, paths, stats)
+    trade_controls(t, stats)
     return sum(len(rows) for rows in t.values())
 
 

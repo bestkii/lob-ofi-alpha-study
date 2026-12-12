@@ -12,6 +12,8 @@ Read the [six-page PDF](report/results/Order-book-study.pdf) or the [Markdown pa
 
 The [clock and volume analysis](report/quote-timing.md) separates delay from sample selection and checks the size of passive fills. The [stability analysis](report/robustness.md) covers forecast calibration, stale inputs and tail losses. The [sampling study](report/sampling-phase.md) moves the full publication grid. All three use the same August tapes after the initial evaluation. Download the [Chinese diagnostic viewer](report/results/diagnostics.html) and open it offline to compare scenarios.
 
+The [trade information analysis](report/trade-information.md) separates top-queue imbalance from deeper order flow. It also compares stale trade inputs with retraining at the same assumed delay. The trade tape cannot establish receipt time. The trade-based models have no execution or selection role.
+
 To check the distributed tables using the Python standard library, run the command below from the repository root. It recomputes identities and reconciles values across reports without reading any original quotes, trades or fitted estimators. Replaying the market requires the separate local artifacts described in the reproduction guides.
 
 ```powershell

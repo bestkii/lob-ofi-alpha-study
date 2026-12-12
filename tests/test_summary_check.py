@@ -9,8 +9,10 @@ from lob_study.reporting.summary_check import (
     forecast_tables,
     index,
     inference,
+    phases,
     primary,
     read,
+    trade_controls,
     trading,
 )
 
@@ -47,6 +49,12 @@ def tables():
         ("forecast-daily", "r2", -1),
         ("uncertainty", "estimate", 9),
         ("scale", "delta_ic", 1),
+        ("phase-scores", "delta_r2", 1),
+        ("trade-clock", "vs_book_r2", -1),
+        ("refit", "vs_book_r2", -1),
+        ("refit-pairs", "matched_minus_fresh", 2),
+        ("nested", "r2", 0.99),
+        ("training-inputs", "changed_at_zero", -3),
     ],
 )
 def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
@@ -62,6 +70,8 @@ def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
         stats = forecast_tables(changed, paths)
         trading(changed, paths)
         inference(changed, paths, stats)
+        phases(changed, paths, stats)
+        trade_controls(changed, stats)
 
 
 def test_unresolved_is_never_a_zero(tables):
