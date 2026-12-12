@@ -15,6 +15,8 @@ Reproduce the historical Monday refit window from the study plan as a separate s
 
 ## Additional execution diagnostics
 
+The [quote timing and passive size report](../report/quote-timing.md) contains matched results, aggregate downloads, assumptions and the independent cashflow check.
+
 - Estimate latency sensitivity on matched decisions as well as the original feasible sets. Use a continuous quote-clock sweep around the nominal order time. Distinguish the historical last publication from a hypothetical fill deferred to the next publication. Explicitly count selection effects as sizes or timing change. These comparisons condition on later outcomes.
 - Check the full-size assumption for passive entries against retrospective public prints beyond the posted price. Distinguish partial quantities and full coverage. The print clock is a benchmark, with no claim of client receipt or queue position.
 - Report uncertainty across block lengths, the influence of individual dates, tails and calibration. A finding on these data cannot reopen model or threshold choices.

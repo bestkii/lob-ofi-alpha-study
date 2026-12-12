@@ -1,0 +1,7 @@
+symbol,phase,triggers,age_p5_ms,age_p50_ms,age_p95_ms,wait_p5_ms,wait_p50_ms,wait_p95_ms
+BTCUSDT,all,51980,35.0,169.0,170.0,30.0,31.0,165.0
+BTCUSDT,before,16482,34.0,35.0,35.0,165.0,165.0,166.0
+BTCUSDT,after,35498,169.0,169.0,170.0,30.0,30.0,31.0
+ETHUSDT,all,218870,72.0,73.0,199.0,1.0,127.0,128.0
+ETHUSDT,before,80935,198.0,198.0,199.0,1.0,2.0,2.0
+ETHUSDT,after,137935,72.0,72.0,73.0,127.0,128.0,128.0
