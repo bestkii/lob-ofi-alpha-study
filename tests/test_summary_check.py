@@ -12,6 +12,7 @@ from lob_study.reporting.summary_check import (
     phases,
     primary,
     read,
+    size_checks,
     trade_controls,
     trading,
 )
@@ -55,6 +56,9 @@ def tables():
         ("refit-pairs", "matched_minus_fresh", 2),
         ("nested", "r2", 0.99),
         ("training-inputs", "changed_at_zero", -3),
+        ("size-effects", "timing_bps", 0.01),
+        ("size-effects", "fills", 5),
+        ("size-depth", "available_usdt", -1),
     ],
 )
 def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
@@ -72,6 +76,7 @@ def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
         inference(changed, paths, stats)
         phases(changed, paths, stats)
         trade_controls(changed, stats)
+        size_checks(changed, paths)
 
 
 def test_unresolved_is_never_a_zero(tables):

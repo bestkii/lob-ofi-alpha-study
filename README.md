@@ -1,5 +1,7 @@
 # LOB Order Flow Imbalance & Short-Horizon Alpha Decay Study
 
+[中文研究总结](report/summary.zh.md) · [August evaluation](report/week3-evaluation.md) · [Order size and liquidity](report/capacity.md)
+
 > **August evaluation complete** · The [frozen study](report/week3-evaluation.md) achieved 11.03% one-second R² on BTC and 5.67% on ETH. At 10,000 USDT with 200 ms delay and 2 bp fees on each side, the simulated mean was −3.804 bp on BTC and −4.074 bp on ETH. These are historical counterfactuals. No live orders were placed.
 
 Start with the [source sample](report/sample-audit.md), [61-day BTC audit](report/btc-development.md) and [July validation](report/week2-validation.md). The [August reproduction guide](docs/WEEK3.md) separates the primary test from [follow-up diagnostics](docs/DIAGNOSTICS.md).
@@ -13,6 +15,8 @@ Read the [six-page PDF](report/results/Order-book-study.pdf) or the [Markdown pa
 The [clock and volume analysis](report/quote-timing.md) separates delay from sample selection and checks the size of passive fills. The [stability analysis](report/robustness.md) covers forecast calibration, stale inputs and tail losses. The [sampling study](report/sampling-phase.md) moves the full publication grid. All three use the same August tapes after the initial evaluation. Download the [Chinese diagnostic viewer](report/results/diagnostics.html) and open it offline to compare scenarios.
 
 The [trade information analysis](report/trade-information.md) separates top-queue imbalance from deeper order flow. It also compares stale trade inputs with retraining at the same assumed delay. The trade tape cannot establish receipt time. The trade-based models have no execution or selection role.
+
+The [order size analysis](report/capacity.md) compares 18 sizes per asset against a 100 USDT order. It separates changes in the selected signals from the cost of waiting for sufficient exit depth and consuming multiple price levels.
 
 To check the distributed tables using the Python standard library, run the command below from the repository root. It recomputes identities and reconciles values across reports without reading any original quotes, trades or fitted estimators. Replaying the market requires the separate local artifacts described in the reproduction guides.
 

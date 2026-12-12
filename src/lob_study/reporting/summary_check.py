@@ -38,6 +38,8 @@ COUNTS = {
     "nested": 8,
     "training-inputs": 8,
     "training-arithmetic": 9,
+    "size-effects": 36,
+    "size-depth": 18,
 }
 
 
@@ -416,6 +418,99 @@ def trade_controls(t, stats):
             equal(v["max_abs_bps"], 0, fit)
 
 
+def size_checks(t, paths):
+    cases = index(t["size-effects"], "symbol", "amount")
+    depth = index(t["size-depth"], "symbol", "percentile")
+    amounts = (
+        100,
+        250,
+        500,
+        1000,
+        2000,
+        2500,
+        5000,
+        7500,
+        10000,
+        15000,
+        20000,
+        25000,
+        35000,
+        50000,
+        75000,
+        100000,
+        150000,
+        200000,
+    )
+    for s in ASSETS:
+        start = cases[s, 100]
+        equal(start["triggers"], start["fills"], "benchmark fills")
+        equal(start["exit_deferred"], 0, "benchmark exits")
+        prior = 0
+        for p in (1, 5, 10, 25, 50, 75, 90, 95, 99):
+            row = depth[s, p]
+            equal(row["triggers"], start["triggers"], "depth sample")
+            require(
+                prior <= row["available_usdt"] and row["available_usdt"] > 0,
+                "ordered depth",
+            )
+            prior = row["available_usdt"]
+        upper = start["triggers"]
+        for x in amounts:
+            r = cases[s, x]
+            require(
+                r["status"] == "ok" and r["valid_draws"] == 10000, "complete size path"
+            )
+            equal(r["triggers"], start["triggers"], "signal set")
+            require(
+                upper >= r["deep"] >= r["fills"] > 0
+                and r["triggers"] >= r["attempts"] >= r["fills"],
+                "size support",
+            )
+            upper = r["deep"]
+            equal(r["deep"] - r["fills"], r["missed_while_held"], "reserved")
+            require(
+                0 <= r["missed_while_held"] <= r["triggers"] - r["attempts"], "skipped"
+            )
+            require(
+                0 <= r["overnight"] <= r["exit_deferred"] <= r["fills"], "liquidation"
+            )
+            if r["exit_deferred"]:
+                require(0 < r["mean_late_ms"] <= r["max_wait_ms"], "exit delay")
+            else:
+                require(r["mean_late_ms"] is None and r["max_wait_ms"] == 0, "no delay")
+                equal(r["timing_bps"], 0, "no timing effect")
+            equal(r["fills"] / r["triggers"], r["fill_per_trigger"], "participation")
+            equal(r["probe_bps"], start["net_bps"], "benchmark")
+            equal(r["net_bps"] - r["probe_bps"], r["change_bps"], "change")
+            equal(
+                sum(
+                    r[k + "_bps"]
+                    for k in ("selection", "reservation", "timing", "sweep")
+                ),
+                r["change_bps"],
+                "size attribution",
+            )
+            require(r["sweep_bps"] <= 1e-9, "sweep cost")
+            for k, v in r.items():
+                if k.endswith("_lo"):
+                    require(v is not None and v <= r[k[:-3] + "_hi"], "size interval")
+            if x in (100, 10000, 50000, 200000):
+                control = paths[s, 1, "taker", "fixed", "symmetric", 200, x]
+                for k in (
+                    "triggers",
+                    "attempts",
+                    "overnight",
+                    "gross_bps",
+                    "net_bps",
+                    "net_bps_lo",
+                    "net_bps_hi",
+                    "days_with_fills",
+                ):
+                    equal(r[k], control[k], k)
+                equal(r["fills"], control["filled"], "original fills")
+                equal(r["exit_deferred"], control["depth_exit"], "original delays")
+
+
 def check(root):
     t = {name: read(root, name) for name in COUNTS}
     paths = primary(t)
@@ -424,6 +519,7 @@ def check(root):
     inference(t, paths, stats)
     phases(t, paths, stats)
     trade_controls(t, stats)
+    size_checks(t, paths)
     return sum(len(rows) for rows in t.values())
 
 
