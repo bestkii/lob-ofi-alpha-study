@@ -43,6 +43,10 @@ COUNTS = {
     "fee-bands": 4640,
     "fee-panels": 80,
     "fee-blocks": 4,
+    "prefix-cuts": 105,
+    "prefix-days": 30,
+    "ofi-inputs": 160,
+    "ofi-precision": 24,
 }
 
 
@@ -618,6 +622,102 @@ def fee_checks(t, paths):
         reconcile_groups(group, panels[k])
 
 
+def training_checks(t):
+    days = index(t["prefix-days"], "day")
+    cuts = index(t["prefix-cuts"], "day", "seconds")
+    for i in range(1, 31):
+        day = f"2025-06-{i:02d}"
+        d = days[day,]
+        current = [v for (dt, _), v in cuts.items() if dt == day]
+        equal(len(current), d["truncations"], "day truncations")
+        equal(d["book_columns"], 52, "book feature count")
+        equal(d["proxy_columns"], 16, "trade proxy count")
+        equal(d["changed_suffix_columns"], 68, "post-cutoff coverage")
+        equal(d["shock_prefix_cells"], d["shock_seconds"] * 68, "shock count")
+        equal(d["shock_seconds"], 43200 + (i - 1) % 5, "midday phase")
+        equal(d["reconciled_cells"], d["saved_decisions"] * 69, "training inputs")
+        equal(
+            d["checked_cells"], sum(r["prefix_cells"] for r in current), "truncations"
+        )
+        for name, pos in [
+            ("early", 4800),
+            ("midday", d["shock_seconds"]),
+            ("late", 85200),
+        ]:
+            require(cuts[day, pos]["kind"] == name, "truncation calendar")
+        for k in ("pre_gap", "pre_recovery", "recovery"):
+            equal(
+                sum(r["kind"] == k for r in current),
+                {3: 1, 17: 3, 19: 1}.get(i, 0),
+                "gap coverage",
+            )
+        for r in current:
+            require(r["leak_caught"] == 1 and r["columns"] == 68, "leak test")
+            equal(r["seconds"] * 68, r["prefix_cells"], "compared cells")
+            require(0 < r["retained_rows"] <= d["saved_decisions"], "row coverage")
+            previous = 0
+            for h in (1, 5, 10, 30, 60, 300):
+                count = r[f"pending_{h}s"]
+                require(previous <= count <= math.ceil(h / 5), "future endpoints")
+                previous = count
+    n = sum(r["saved_decisions"] for r in days.values())
+    ref = index(
+        t["refit"], "period", "h", "kind", "fit_lag_ms", "eval_lag_ms", "sample"
+    )
+    summary = index(t["ofi-precision"], "period", "h", "variant")
+    changes = index(t["ofi-inputs"], "period", "feature")
+    for period in ("june_btc", "july_btc", "august_btc", "august_eth"):
+        size = n if period == "june_btc" else ref[period, 1, "book", 0, 0, "full"]["n"]
+        for level, span in itertools.product(range(1, 11), (1, 5, 20, 60)):
+            r = changes[period, f"ofi_l{level}_{span}s"]
+            require(
+                r["n"] == size and 0 <= r["at_zero"] <= r["changed"] <= size,
+                "input changes",
+            )
+            require(
+                r["max_abs"] >= 0 and (r["max_abs"] > 0) == (r["changed"] > 0),
+                "input magnitude",
+            )
+        if period == "june_btc":
+            continue
+        for h in HORIZONS:
+            original = summary[period, h, "archived"]
+            paired = summary[period, h, "inference"]
+            restored = summary[period, h, "restore_zero"]
+            for k, v in paired.items():
+                if k not in ("period", "variant"):
+                    equal(restored[k], v, "restored exact zero " + k)
+            for k in ("r2", "ic"):
+                equal(
+                    original[k],
+                    ref[period, h, "book", 0, 0, "full"][k],
+                    "refit control",
+                )
+            equal(original["max_abs_bps"], 0, "reproduction")
+            for variant in ("archived", "inference", "matched", "restore_zero"):
+                r = summary[period, h, variant]
+                require(
+                    0 <= r["changed"] <= r["n"] == size
+                    and r["rounds"] == (200 if h == 1 else 134),
+                    "budget",
+                )
+                require(0 <= r["mean_abs_bps"] <= r["max_abs_bps"], "forecast distance")
+                equal(r["control_triggers"], original["triggers"], "control triggers")
+                equal(
+                    r["control_triggers"],
+                    r["same_sign"] + r["reversed"] + r["lost"],
+                    "lost signals",
+                )
+                equal(
+                    r["triggers"],
+                    r["same_sign"] + r["reversed"] + r["gained"],
+                    "new signals",
+                )
+                for k in ("r2", "ic"):
+                    equal(r["delta_" + k], r[k] - original[k], "OFI delta")
+                    require(r[f"delta_{k}_lo"] <= r[f"delta_{k}_hi"], "OFI bounds")
+
+
 def check(root):
     t = {name: read(root, name) for name in COUNTS}
     paths = primary(t)
@@ -628,6 +728,7 @@ def check(root):
     trade_controls(t, stats)
     size_checks(t, paths)
     fee_checks(t, paths)
+    training_checks(t)
     return sum(len(rows) for rows in t.values())
 
 

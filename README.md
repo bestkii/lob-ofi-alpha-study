@@ -20,6 +20,8 @@ The [order size analysis](report/capacity.md) compares 18 sizes per asset agains
 
 The [fee sensitivity analysis](report/fee-stability.md) identifies duplicate daily outcomes and evaluates uncertainty across all 4,640 priced fee cases. None of the 139 positive cases paid an exit fee.
 
+The [training clock audit](report/training-clock.md) truncates the input data at 105 cutoffs. The [order flow precision check](report/ofi-precision.md) shows how small differences in the training features can change which signals cross a fixed threshold.
+
 To check the distributed tables using the Python standard library, run the command below from the repository root. It recomputes identities and reconciles values across reports without reading any original quotes, trades or fitted estimators. Replaying the market requires the separate local artifacts described in the reproduction guides.
 
 ```powershell

@@ -16,6 +16,7 @@ from lob_study.reporting.summary_check import (
     size_checks,
     trade_controls,
     trading,
+    training_checks,
 )
 
 ROOT = Path(__file__).resolve().parents[1] / "report" / "results"
@@ -64,6 +65,10 @@ def tables():
         ("fee-bands", "days_with_fills", 99),
         ("fee-panels", "positive_profiles", 88),
         ("fee-blocks", "profiles", 4001),
+        ("prefix-cuts", "leak_caught", 0),
+        ("prefix-days", "changed_suffix_columns", 67),
+        ("ofi-inputs", "at_zero", -1),
+        ("ofi-precision", "lost", 2),
     ],
 )
 def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
@@ -83,6 +88,7 @@ def test_corrupted_copy_rejected(tmp_path, tables, file, column, new_value):
         trade_controls(changed, stats)
         size_checks(changed, paths)
         fee_checks(changed, paths)
+        training_checks(changed)
 
 
 def test_unresolved_is_never_a_zero(tables):
