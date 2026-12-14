@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>订单簿的预测力能持续多久？ · BTC / USDT</title>
+<style>
+:root {--paper:#f4f6f5;--ink:#132f3e;--sub:#526978;--teal:#00695e;--blue:#29648e;--rust:#9d4614;--line:#dce4e6}
+*{box-sizing:border-box}body{background:var(--paper);margin:0;color:var(--ink);font:15px/1.65 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1190px;margin:auto;padding:38px 32px 52px}
+header{color:white;border-radius:18px;padding:28px 32px;background:#122f40}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(26px,3.2vw,40px);margin:13px 0 8px;line-height:1.32;letter-spacing:-.025em}
+h2{font-size:20px;line-height:1.4}h3{font-size:16px}
+header p{color:#d4e4e9}p{color:var(--sub)}header .eyebrow{color:#98e0d4}
+.eyebrow{color:var(--teal);font-size:12px;letter-spacing:.14em;font-weight:650}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:9px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid #476271;padding-top:17px;margin-top:23px;gap:16px}
+.stats b{display:block;font-size:30px;line-height:1.3;font-weight:600}
+.stats small{color:#c3d7e1}
+small,.small{font-size:13px}section{border-radius:15px;border:1px solid var(--line);background:white;padding:23px 25px;min-width:0}
+.grid{display:grid;gap:18px;grid-template-columns:1.75fr 1fr;margin-top:18px}
+.block{margin-top:18px}.half{grid-template-columns:1fr 1fr}.label{margin-bottom:5px}
+.chart{height:245px;margin-top:13px}svg{display:block;overflow:visible}svg text{font-family:inherit;font-size:12px;fill:var(--sub)}
+.controls{margin:14px 0 8px;display:flex;flex-wrap:wrap;gap:10px}select,button{font:inherit;color:var(--ink);font-size:14px;cursor:pointer;border-radius:7px}
+select{max-width:100%;background:white;border:1px solid #b9cad0;padding:7px 10px}
+button{border:1px solid var(--line);padding:6px 11px;background:white}
+button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #65adfc;outline-offset:2px}
+.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:13px;color:var(--sub);margin:7px 0}
+.legend b{color:var(--teal)}.legend i{font-weight:bold;color:var(--rust);font-style:normal}
+.note{background:#edf6f4;color:#124f4b;border-radius:8px;padding:11px 14px;margin-top:14px;font-size:14px}
+.note.warn{background:#fff0df;color:#87400f}
+.factor{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:9px;margin:13px 0}
+.factor b{font-size:17px}
+.rail{height:8px;margin-top:4px;background:#ebf0f1;border-radius:2px;overflow:hidden;grid-column:1/-1}
+.rail span{display:block;height:100%;background:var(--blue)}
+.factor:last-child .rail span{background:var(--teal)}
+table{border-collapse:collapse;width:100%;white-space:nowrap;font-size:13px}
+td,th{text-align:right;padding:8px 9px;border-bottom:1px solid var(--line)}
+th{color:var(--sub);font-weight:500;background:#f3f6f7}
+td:first-child,th:first-child{text-align:left}tr.focus{background:#e4f2ee;font-weight:600}
+.scroll{overflow-x:auto;margin-top:13px;max-width:100%}
+.pos{color:var(--teal)}.neg{color:var(--rust)}.profile td{padding:9px 8px}
+meter{width:86px;height:13px;accent-color:var(--teal)}
+ul{padding-left:20px;margin:8px 0}li{margin:6px 0;color:var(--sub)}
+footer{font-size:13px;margin-top:22px;color:var(--sub)}
+summary{cursor:pointer;color:var(--ink);font-weight:600}
+@media(max-width:1020px){.grid{grid-template-columns:1fr}.stats b{font-size:27px}}
+@media(max-width:650px){main{padding:12px 12px 32px}.grid{gap:12px;margin-top:12px}.block{margin-top:12px}
+header{padding:21px 18px}.stats{grid-template-columns:repeat(2,1fr);gap:15px 9px}
+section{padding:17px 14px}.stats b{font-size:24px}.stats small,small,.small{font-size:12px}
+h2{font-size:18px}select{width:100%}button{padding:5px 8px}
+meter{width:53px}.profile td,td,th{padding:7px 6px}.chart{height:221px}}
+@media print{main{padding:0}header,section{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+<main>
+<header>
+<div class="eyebrow">BTC/USDT · BYBIT 现货 · 2025.07 验证</div>
+<h1>订单簿的预测力能持续多久？</h1>
+<p>一秒预测最强。固定这个信号，10 秒时的相关性仍高于初值的一半，到 30 秒已低于一半。</p>
+<div class="stats" id="stats"></div>
+</header>
+<div class="grid">
+<section>
+<div class="eyebrow label">01　/　六个预测期限</div>
+<h2>预测力随时间衰减</h2>
+<p class="small">每个期限分别训练。R² 衡量相对零收益预测减少的平方误差，负值代表误差更大。</p>
+<div class="controls"><select id="model" aria-label="选择模型"></select><select aria-label="选择评分网格" id="grid"><option value="base">每 5 秒采样</option><option value="nonoverlap">仅不重叠样本</option></select></div>
+<div class="legend"><span><b>● ━</b> 6 月固定模型</span><span><i>■ ┄</i> 每周滚动重训</span><span>纵轴 R²（%）</span></div>
+<div class="chart" id="chart"></div>
+<p class="small" id="caption"></p>
+<div id="warning" class="note"></div>
+</section>
+<section>
+<div class="eyebrow label">02　/　同模型对照</div>
+<h2>一档挂单量贡献最大</h2>
+<p class="small">1 秒预测，固定 200 轮树模型。以下各行依次加入新特征，比较 7 月 R²。</p>
+<div id="attribution"></div>
+<div class="note">仅加入最优买卖价的挂单量信息，R² 就提高了 <b id="jump"></b> 个百分点。从一档扩展到十档，额外提高 <b id="extra"></b> 个百分点。</div>
+<p class="small" style="margin-top:12px">这 3 组补充对照在选模后运行。十档模型复算结果与已冻结预测逐点一致。</p>
+</section>
+</div>
+<section class="block">
+<div class="row"><h2>查看每个期限的验证结果</h2><div id="modes" class="row"><button data-mode="static" aria-pressed="true">6 月固定</button><button data-mode="weekly" aria-pressed="false">每周重训</button></div></div>
+<p class="small" id="selection"></p><div class="scroll" id="horizons"></div>
+<p class="small" style="margin-top:10px">IC 为每日预测与实际中间价收益的相关系数，再对 31 天等权平均。误差改善 t 值以零收益为对照，按时间间隔进行 Newey–West 校正。</p>
+</section>
+<div class="grid half">
+<section>
+<div class="eyebrow label">03　/　固定同一信号</div>
+<h2>同一个信号能维持多久？</h2>
+<p class="small">固定主模型的 1 秒预测，计算它与各期限实际收益的日均 IC。右列只统计绝对预测值最高的 10% 时点。</p>
+<div class="scroll profile" id="profile"></div>
+<div class="note">日均 IC 降到初值一半的位置介于 10–30 秒。相关性下降时，累计中间价变动仍可能上升。两者衡量的问题不同。</div>
+</section>
+<section>
+<div class="eyebrow label">04　/　预测分组</div>
+<h2>信号越强，实际变动越大吗？</h2>
+<p class="small">按所选模型的 7 月预测值从低到高分成十组。数值单位均为基点，1 bp = 0.01%。</p>
+<div class="controls"><select id="decileH" aria-label="选择分组期限"></select></div>
+<div class="scroll" id="deciles"></div>
+<p class="small" id="bin-note" style="margin-top:10px"></p>
+</section>
+</div>
+<section class="block">
+<h2>数据与边界</h2>
+<ul>
+<li id="sample"></li>
+<li>每周重训从 7 月 1 日开始，随后每逢周一使用此前 14 个完整自然日。固定模型使用整个 6 月，两个方案的训练窗口长度也不同。</li>
+<li>全部 96 组比较覆盖 8 种输入与模型组合、2 种更新方式和 6 个期限。主模型从纯盘口固定版中选出。试过多个组合后，7 月成绩可能偏乐观，8 月没有参与拟合、选模或评估。</li>
+<li>成交文件缺少可核实的发布时间。含成交的版本只作诊断。RPI 表示零售价格改善成交。</li>
+<li>中间价变动按信号方向取正负，未扣除进出价差、交易费、延迟和深度成本，也未处理持仓重叠。不能把结果当成交易收益。</li>
+</ul>
+<details><summary>查看冻结规则与统计说明</summary>
+<p id="freeze" class="small"></p>
+<p class="small">非重叠子样本固定在 UTC 网格，间隔取预测期和 5 秒中的较大值。日均 IC 的 t 值使用 3 个日滞后，平方误差改善使用至少一个滞后并覆盖预测期。t 值没有校正多次选模。各列按原始精度计算，表格四舍五入。</p></details>
+</section>
+<footer id="footer"></footer>
+</main>
+<script>
+"use strict";
+const D=/*SCORES*/;
+
+const $=s=>document.getElementById(s), f=(v,n=3)=>v==null?"—":Number(v).toFixed(n),fmt=v=>Number(v).toLocaleString('en-US'),pct=v=>f(v*100,2)+"%";
+const names={gb_book:"LightGBM · 十档盘口",ridge0:"Ridge · 价格与微价格",ridge1:"Ridge · 一档盘口",ridge2:"Ridge · 十档盘口",ridge3:"Ridge · 盘口与成交",ridge3_ex:"Ridge · 成交剔除 RPI",gb4:"LightGBM · 盘口与成交",gb4_ex:"LightGBM · 成交剔除 RPI"};
+const hs=[1,5,10,30,60,300], primary=D.primary, attr=D.attribution;
+const find=(m,mode,h)=>D.scores.find(r=>r.model===m&&r.mode===mode&&r.horizon===h);
+const stat=(v,s)=>"<div><b>"+v+"</b><small>"+s+"</small></div>";
+const root=find(primary.model,"static",1);
+$("stats").innerHTML=stat(pct(primary.july_r2),"1 秒主模型 R²")+stat(f(primary.july_mean_daily_ic),"1 秒日均 IC")+stat(root.base.r2_positive_days+" / 31","优于零收益基准的天数")+stat(pct(find(primary.model,"static",300).base.r2),"300 秒模型 R²");
+$("model").innerHTML=Object.keys(names).map(k=>"<option value='"+k+"'>"+names[k]+"</option>").join("");
+$("decileH").innerHTML=hs.map(h=>"<option value='"+h+"'>预测未来 "+h+" 秒</option>").join("");
+$("attribution").innerHTML=["价格、波动和买卖价差","＋ 微价格偏移","＋ 一档订单流等","＋ 十档盘口信息"].map((name,i)=>"<div class='factor'><span>"+name+"</span><b>"+pct(attr[i])+"</b><div class='rail'><span style='display:block;width:"+100*attr[i]/.1+"%'></span></div></div>").join("");
+$("jump").textContent=f(100*(attr[1]-attr[0]),2);$("extra").textContent=f(100*(attr[3]-attr[2]),2);
+function table(cols,rows){return "<table><thead><tr>"+cols.map(c=>"<th>"+c+"</th>").join("")+"</tr></thead><tbody>"+rows.map(r=>"<tr>"+r.map(c=>"<td>"+c+"</td>").join("")+"</tr>").join("")+"</tbody></table>"}
+$("profile").innerHTML=table(["期限","日均 IC","方向调整后（bp）"],D.profile.map(p=>[p.horizon+" 秒","<meter min='0' max='0.32' value='"+p.ic+"'></meter> "+f(p.ic),f(p.signed_mid_bps)]));
+$("sample").textContent="6 月训练 "+fmt(D.train)+" 个时点，7 月验证 "+fmt(D.valid)+" 个时点。所有组合使用同一批样本。已剔除已知断档、日初空白及切分边界前后各 300 秒，并完成滚动窗口预热。";
+$("freeze").textContent="在两个采样网格上 R² 均为正、日均 IC 为正的纯盘口固定模型中，按 7 月基础网格 R² 排序。冻结主模型为 "+names[primary.model]+"，期限 1 秒，绝对预测值第 90 百分位为 "+f(primary.abs_signal_threshold_bps,5)+" bp，另存 60 秒对照。";
+$("footer").textContent="本地验证记录　"+D.run+"　·　所有时间按 UTC 计算　·　可离线查看";
+let mode="static";
+function renderChart(){
+ const el=$("chart"),w=el.clientWidth,height=el.clientHeight,m=$("model").value,grid=$("grid").value;
+ const series=["static","weekly"].map(k=>hs.map(h=>find(m,k,h)[grid].r2*100));
+ const lo=-4,hi=12;
+ const left=33,right=w-19,top=17,bottom=height-38;
+ const x=i=>left+i*(right-left)/5,y=v=>top+(hi-v)/(hi-lo)*(bottom-top);
+ const text=(a,b,t,anchor="middle")=>"<text x='"+a+"' y='"+b+"' text-anchor='"+anchor+"'>"+t+"</text>";
+ let svg="<svg role='img' aria-label='固定和滚动模型的 R 方随预测期变化，具体值见下表' width='"+w+"' height='"+height+"'>";
+ for(const v of [-4,-2,0,2,4,6,8,10,12]){
+    svg+="<path d='M"+left+" "+y(v)+"H"+right+"' stroke='"+(v===0?"#77919e":"#e2eaed")+"'/>"+text(left-8,y(v)+4,v,"end");
+ }
+ hs.forEach((h,i)=>{svg+=text(x(i),bottom+22,h+"s")});
+ series.forEach((list,k)=>{
+   const color=k?"#a64b12":"#00695e";
+   svg+="<polyline points='"+list.map((v,i)=>x(i)+","+y(v)).join(" ")+"' fill='none' stroke='"+color+"' stroke-width='2.5' "+(k?"stroke-dasharray='6 5'":"")+"/>";
+   list.forEach((v,i)=>{
+    const title="<title>"+hs[i]+" 秒 · "+(k?"每周重训":"固定模型")+" · "+f(v)+"%</title>";
+    svg+=k?"<rect x='"+(x(i)-3.5)+"' y='"+(y(v)-3.5)+"' width='7' height='7' fill='white' stroke='"+color+"' stroke-width='2'>"+title+"</rect>":
+    "<circle cx='"+x(i)+"' cy='"+y(v)+"' r='5' fill='"+color+"'>"+title+"</circle>";
+   });
+ });
+ el.innerHTML=svg+"</svg>";
+ $("caption").textContent="横轴为预测期限（秒），按类别等距排列。1 秒时，固定模型 R² 为 "+f(series[0][0],2)+"%，每周重训为 "+f(series[1][0],2)+"%。";
+ const proxy=find(m,"static",1).proxy;
+ $("warning").className=proxy?"note warn":"note";
+ $("warning").textContent=proxy?"成交时间仅按档案记录对齐，无法确认实时可见性。该组合未参与主模型选择。":"当前仅使用盘口发布时间可见的特征。R² 是预测误差的改善比例，不代表收益率。";
+}
+function rows(){
+ const m=$("model").value,grid=$("grid").value;
+ $("modes").querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.mode===mode));
+ $("selection").textContent=names[m]+"　·　"+(mode==="static"?"固定模型":"滚动模型")+"　·　"+$("grid").selectedOptions[0].textContent;
+ $("horizons").innerHTML=table(["期限","样本数","R²","日均 IC","IC IR","IC 的 t 值","误差改善 t 值","R² 为正天数"],
+ hs.map(h=>{const s=find(m,mode,h)[grid];return [h+" 秒",fmt(s.n),"<b class='"+(s.r2>=0?"pos":"neg")+"'>"+pct(s.r2)+"</b>",f(s.mean_daily_ic),f(s.ic_ir,2),f(s.ic_nw_t,2),f(s.gain_nw_t,2),s.r2_positive_days+" / 31"]}));
+ const h=Number($("decileH").value),r=find(m,mode,h);
+ $("deciles").innerHTML=table(["组","平均预测","实际均值","半价差中位数"],r.deciles.map(d=>[d.decile,f(d.mean_pred_bps,4),f(d.mean_return_bps,4),f(d.half_spread_bps,4)]));
+ $("bin-note").textContent=names[m]+"，"+(mode==="static"?"固定版":"滚动版")+"。分组始终基于 5 秒基础网格，最高与最低组实际均值相差 "+f(r.deciles[9].mean_return_bps-r.deciles[0].mean_return_bps,4)+" bp。";
+}
+$("model").onchange=$("grid").onchange=()=>{renderChart();rows()};
+$("modes").querySelectorAll("button").forEach(b=>b.onclick=()=>{mode=b.dataset.mode;rows()});
+$("decileH").onchange=rows;
+renderChart();rows();
+window.addEventListener("resize",renderChart);
+</script></html>

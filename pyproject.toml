@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lob-ofi-alpha-study"
+version = "0.1.0"
+description = "Order Book Imbalance, Trade Flow, and Short-Horizon Alpha Decay Study on Bybit Spot Microstructure Data"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "duckdb>=1.1",
+    "lightgbm>=4.5",
+    "matplotlib>=3.9",
+    "numpy>=2.0",
+    "polars>=1.9",
+    "pyarrow>=17.0",
+    "pyyaml>=6.0",
+    "scikit-learn>=1.5",
+    "scipy>=1.14",
+    "statsmodels>=0.14",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.7",
+]
+
+[project.scripts]
+lob-study = "lob_study.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
